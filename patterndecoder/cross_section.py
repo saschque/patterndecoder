@@ -275,8 +275,9 @@ def run(seed, test_start, out_path, width=0.1, config_path="config/config.yaml")
     with open(out_path, "w", newline="", encoding="utf-8") as file, \
             tempfile.TemporaryDirectory() as workdir:
         file.write(",".join(FIELDS) + "\n")
-        results = benchmark_forecasts(sets, data, days).items()
-        for name, forecasts in chain(results, trained_forecasts(params, sets, workdir)):
+        for name, forecasts in chain(
+            benchmark_forecasts(sets, data, days).items(), trained_forecasts(params, sets, workdir)
+        ):
             table = forecast_rows(name, forecasts, sets, data, (seed, test_start, days))
             table.to_csv(file, header=False, index=False)
             file.flush()
@@ -344,6 +345,12 @@ def model_row(name, frames, ics, validation):
     row["p_mae"] = newey_west_test((errors - zero).to_numpy())["p_value"]
     if np.isfinite(row["ic"]):
         row.update(portfolio(averaged[averaged["model"] == name]))
+    return finish_row(row, ics, validation)
+
+
+def finish_row(row, ics, validation):
+    """Adds the validation results and the share of the oracle's IC, and rounds the values."""
+    name = row["model"]
     row["val_ic"], row["val_mae"] = validation.loc[name, "val_ic"], validation.loc[name, "val_mae"]
     if "Oracle" in ics:
         row["oracle_share"] = row["ic"] / ics["Oracle"].mean()
@@ -400,23 +407,24 @@ def summary_text(pooled, windows, frames):
     for row in windows:
         first.setdefault(row["test_start"], f"{row['first_day']} to {row['last_day']}")
     periods = "; ".join(first[start] for start in sorted(first))
-    columns = list(pooled[0])
-    lines = [
+    intro = (
         f"Test windows: {periods}. {frame['seed'].nunique()} seeds, {days.size} test days, "
         f"{days.mean():.1f} stocks per day. IC: Spearman rank correlation between the "
-        "seed-averaged forecasts and the excess returns of a day; p: Newey-West test.",
-        "",
-        "| " + " | ".join(columns) + " |",
-        "|" + "---|" * len(columns),
-    ]
+        "seed-averaged forecasts and the excess returns of a day; p: Newey-West test."
+    )
+    return "\n".join([intro, ""] + table_lines(pooled, list(pooled[0])))
+
+
+def table_lines(pooled, columns):
+    """Markdown table of the pooled results, sorted by IC."""
+    lines = ["| " + " | ".join(columns) + " |", "|" + "---|" * len(columns)]
     for row in sorted(pooled, key=lambda r: -np.nan_to_num(r["ic"], nan=-9)):
         lines.append("| " + " | ".join(str(row.get(column, "")) for column in columns) + " |")
-    return "\n".join(lines)
+    return lines
 
 
-def summarize(paths, out_path=None):
-    """Prints the pooled results; optionally writes them and the per-window results as CSV."""
-    frames = load_forecasts(paths)
+def daily_ics(frames):
+    """Model names, the daily IC series of each model and the mean validation results."""
     frame, averaged = frames
     models = list(dict.fromkeys(averaged["model"]))
     ics = {name: daily_ic(averaged[averaged["model"] == name]) for name in models}
@@ -424,8 +432,15 @@ def summarize(paths, out_path=None):
         frame.groupby(["model", "seed", "test_start"])[["val_mae", "val_ic"]].first()
         .groupby("model").mean()
     )
+    return models, ics, validation
+
+
+def summarize(paths, out_path=None):
+    """Prints the pooled results; optionally writes them and the per-window results as CSV."""
+    frames = load_forecasts(paths)
+    models, ics, validation = daily_ics(frames)
     pooled = [model_row(name, frames, ics, validation) for name in models]
-    windows = window_rows(averaged, models)
+    windows = window_rows(frames[1], models)
     text = summary_text(pooled, windows, frames) + "\n\n" + comparison_text(validation, ics)
     publish_summary("Cross-section evaluation", text)
     if out_path:

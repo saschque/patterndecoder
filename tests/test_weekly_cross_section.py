@@ -8,15 +8,10 @@ import numpy as np
 import pandas as pd
 
 from patterndecoder import cross_section, panel, weekly_cross_section
+from tests import test_panel
 from tests.test_smoke import write_config
 
-PARAMS = {
-    "start": "2022-01-03",
-    "end": "2023-01-01",
-    "window_size": 30,
-    "validation_split": 0.2,
-    "target_days": 5,
-}
+PARAMS = dict(test_panel.PARAMS, target_days=5)
 
 
 def test_panel_data_sums_the_next_five_days():
@@ -66,8 +61,10 @@ def forecasts(window_days=60, stocks=30, seed=4):
         actual = rng.normal(0, 0.03, (window_days, stocks))
         for seed_number in (1, 2):
             for model, (strength, val_ic) in strengths.items():
-                noise = rng.normal(0, 0.03, actual.shape) if strength else 0.0
-                prediction = strength * actual + noise if strength else np.zeros_like(actual)
+                prediction = (
+                    strength * actual + rng.normal(0, 0.03, actual.shape)
+                    if strength else np.zeros_like(actual)
+                )
                 rows.append(
                     pd.DataFrame(
                         {

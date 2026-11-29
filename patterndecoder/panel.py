@@ -268,12 +268,13 @@ def panel_data(panel, input_scale=1, target_days=1):
         ],
         axis=-1,
     )
-    target = excess.rolling(target_days).sum().shift(1 - target_days)
     data = {
         "dates": returns.index,
         "tickers": list(returns.columns),
         "features": features.astype("float32"),
-        "target": target.to_numpy(dtype=float, copy=True),
+        "target": excess.rolling(target_days).sum().shift(1 - target_days).to_numpy(
+            dtype=float, copy=True
+        ),
     }
     if "Oracle" in panel:
         oracle = panel.pivot(index="Date", columns="Ticker", values="Oracle")

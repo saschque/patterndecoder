@@ -73,10 +73,13 @@ from patterndecoder.cross_section import (
     COST,
     SHARE,
     TRADING_DAYS,
+    daily_ics,
     daily_mae,
+    finish_row,
     ic_test,
     load_forecasts,
     run,
+    table_lines,
     window_rows,
 )
 from patterndecoder.experiments import publish_summary, walk_forward_main
@@ -157,19 +160,15 @@ def model_row(name, frames, ics, starts, validation):
         row[f"ic_vs_{reference}"] = overlapping["mean"]
         row[f"p_vs_{reference}"] = overlapping["p_value"]
         row[f"p_vs_{reference}_weekly"] = weekly["p_value"]
-    zero = daily_mae(averaged[averaged["model"] == "Naive"])
-    row["mae_vs_zero_%"] = 100 * (daily_mae(own).mean() / zero.mean() - 1)
+    row["mae_vs_zero_%"] = 100 * (
+        daily_mae(own).mean() / daily_mae(averaged[averaged["model"] == "Naive"]).mean() - 1
+    )
     if np.isfinite(row["ic"]):
         phases = [weekly_portfolio(own, dates, days) for dates in starts]
         row.update(phases[0])
         nets = [phase["long_short_net_%"] for phase in phases]
         row["net_all_starts_%"] = f"{min(nets)} to {max(nets)}"
-    row["val_ic"], row["val_mae"] = validation.loc[name, "val_ic"], validation.loc[name, "val_mae"]
-    if "Oracle" in ics:
-        row["oracle_share"] = row["ic"] / ics["Oracle"].mean()
-    return {
-        key: round(value, 5) if isinstance(value, float) else value for key, value in row.items()
-    }
+    return finish_row(row, ics, validation)
 
 
 def hypothesis_lines(validation, ics, starts):
@@ -187,18 +186,22 @@ def hypothesis_lines(validation, ics, starts):
         comparison = validation.loc[others, "val_ic"].idxmax()
         lines.append(f"Comparison model (highest mean validation IC of the others): {comparison}")
         tests += [("secondary", name, comparison) for name in COMPARED if name in ics]
-    for label, name, reference in tests:
-        values = ics[name] if reference is None else ics[name] - ics[reference]
-        overlapping, weekly = ic_tests(values, starts[0], len(starts))
-        p_values = one_sided(overlapping), one_sided(weekly)
-        holds = all(p < ALPHA for p in p_values)
-        subject = f"{name} IC" if reference is None else f"{name} minus {reference}"
-        lines.append(
-            f"- {label}: {subject} {overlapping['mean']:+.4f} on all days (one-sided "
-            f"p = {p_values[0]:.3f}), {weekly['mean']:+.4f} on non-overlapping weeks "
-            f"(p = {p_values[1]:.3f}): {'holds' if holds else 'does not hold'} on this panel"
-        )
-    return lines
+    return lines + [hypothesis_line(test, ics, starts) for test in tests]
+
+
+def hypothesis_line(test, ics, starts):
+    """One one-sided test (label, model, reference or None) on all days and on weekly days."""
+    label, name, reference = test
+    values = ics[name] if reference is None else ics[name] - ics[reference]
+    overlapping, weekly = ic_tests(values, starts[0], len(starts))
+    p_values = one_sided(overlapping), one_sided(weekly)
+    holds = all(p < ALPHA for p in p_values)
+    subject = f"{name} IC" if reference is None else f"{name} minus {reference}"
+    return (
+        f"- {label}: {subject} {overlapping['mean']:+.4f} on all days (one-sided "
+        f"p = {p_values[0]:.3f}), {weekly['mean']:+.4f} on non-overlapping weeks "
+        f"(p = {p_values[1]:.3f}): {'holds' if holds else 'does not hold'} on this panel"
+    )
 
 
 def summary_text(pooled, windows, frames, starts):
@@ -209,7 +212,6 @@ def summary_text(pooled, windows, frames, starts):
     for row in windows:
         first.setdefault(row["test_start"], f"{row['first_day']} to {row['last_day']}")
     days = len(starts)
-    columns = list(max(pooled, key=len))
     lines = [
         f"Target: excess log return over the next {days} trading days. Test windows: "
         f"{'; '.join(first[start] for start in sorted(first))}. {frame['seed'].nunique()} "
@@ -221,28 +223,18 @@ def summary_text(pooled, windows, frames, starts):
         f"{COST * 1e4:.0f} bp per unit of turnover; net_all_starts: net return a year for "
         "each of the possible starting days.",
         "",
-        "| " + " | ".join(columns) + " |",
-        "|" + "---|" * len(columns),
     ]
-    for row in sorted(pooled, key=lambda r: -np.nan_to_num(r["ic"], nan=-9)):
-        lines.append("| " + " | ".join(str(row.get(column, "")) for column in columns) + " |")
-    return "\n".join(lines)
+    return "\n".join(lines + table_lines(pooled, list(max(pooled, key=len))))
 
 
 def summarize(paths, out_path=None):
     """Prints the pooled results and the hypothesis tests; optionally writes them as CSV."""
     frames = load_forecasts(paths)
-    frame, averaged = frames
-    days = int(frame["target_days"].iloc[0])
-    models = list(dict.fromkeys(averaged["model"]))
-    ics = {name: daily_ic(averaged[averaged["model"] == name]) for name in models}
-    validation = (
-        frame.groupby(["model", "seed", "test_start"])[["val_mae", "val_ic"]].first()
-        .groupby("model").mean()
-    )
-    starts = week_starts(averaged, days)
+    days = int(frames[0]["target_days"].iloc[0])
+    models, ics, validation = daily_ics(frames)
+    starts = week_starts(frames[1], days)
     pooled = [model_row(name, frames, ics, starts, validation) for name in models]
-    windows = window_rows(averaged, models)
+    windows = window_rows(frames[1], models)
     text = summary_text(pooled, windows, frames, starts)
     text += "\n\n" + "\n".join(hypothesis_lines(validation, ics, starts))
     publish_summary(f"Cross-section evaluation, {days}-day returns", text)
