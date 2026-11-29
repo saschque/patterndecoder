@@ -92,12 +92,15 @@ panel:
   forecast, although a linear model can reach the oracle), so it is now the
   LAD regression on all inputs. The DAX run uses ten instead of four seeds,
   because a training job took about 10 instead of the expected 45 minutes.
+- Five-day targets (``target_days: 5``) belong to the weekly cross-section
+  study, whose own design is in patterndecoder/weekly_cross_section.py.
 
 Usage:
     python -m patterndecoder.cross_section run --seed 1 --test-start 0.5 --out run.csv
     python -m patterndecoder.cross_section summarize runs/*.csv --out summary.csv
 """
 
+import functools
 import math
 import tempfile
 from itertools import chain
@@ -123,6 +126,7 @@ from patterndecoder.utils import fit_model, load_config
 
 FIELDS = [
     "model", "seed", "test_start", "date", "ticker", "actual", "prediction", "val_mae", "val_ic",
+    "target_days",
 ]
 # Rows that are not neural models; Oracle exists only for the synthetic panel
 BENCHMARKS = ("Naive", "Reversal", "Linear", "Oracle")
@@ -173,9 +177,12 @@ def train(model, sets, params):
     }
 
 
-def reversal_design(inputs):
-    """Regressors of the reversal rule: a constant and the previous day's excess return."""
-    return np.column_stack([np.ones(len(inputs)), inputs[:, -1, 0].astype(float)])
+def reversal_design(inputs, days=1):
+    """
+    Regressors of the reversal rule: a constant and the excess return of the
+    previous day, or with ``days`` above 1 of the previous ``days`` days.
+    """
+    return np.column_stack([np.ones(len(inputs)), inputs[:, -days:, 0].sum(axis=1).astype(float)])
 
 
 def window_design(inputs):
@@ -189,9 +196,14 @@ def lad_forecasts(fit, target, design=reversal_design):
     return design(target[0]) @ coefficients
 
 
-def benchmark_forecasts(sets, data):
-    """Validation and test forecasts of the zero forecast, the LAD benchmarks and the oracle."""
+def benchmark_forecasts(sets, data, days=1):
+    """
+    Validation and test forecasts of the zero forecast, the LAD benchmarks and
+    the oracle; the reversal rule uses the excess return of the last ``days``
+    days, as many as each target sums.
+    """
     training = tuple(np.concatenate([sets["fit"][i], sets["val"][i]]) for i in range(3))
+    reversal = functools.partial(reversal_design, days=days)
     forecasts = {
         "Naive": {name: np.zeros(len(sets[name][1])) for name in ("val", "test")},
         **{
@@ -199,7 +211,7 @@ def benchmark_forecasts(sets, data):
                 "val": lad_forecasts(sets["fit"], sets["val"], design),
                 "test": lad_forecasts(training, sets["test"], design),
             }
-            for name, design in (("Reversal", reversal_design), ("Linear", window_design))
+            for name, design in (("Reversal", reversal), ("Linear", window_design))
         },
     }
     if "oracle" in data:
@@ -218,7 +230,10 @@ def mean_ic(predictions, windows):
 
 
 def forecast_rows(name, forecasts, sets, data, run_id):
-    """One model's test forecasts per day and stock, with its validation MAE and IC."""
+    """
+    One model's test forecasts per day and stock, with its validation MAE and
+    IC; ``run_id`` is (seed, test_start, target_days).
+    """
     _, actuals, keys = sets["test"]
     columns = {
         "model": name,
@@ -230,6 +245,7 @@ def forecast_rows(name, forecasts, sets, data, run_id):
         "prediction": np.round(np.asarray(forecasts["test"], dtype=float), 8),
         "val_mae": round(float(np.mean(np.abs(sets["val"][1] - forecasts["val"]))), 7),
         "val_ic": round(mean_ic(forecasts["val"], sets["val"]), 5),
+        "target_days": run_id[2],
     }
     return pd.DataFrame(columns, columns=FIELDS)
 
@@ -251,16 +267,17 @@ def run(seed, test_start, out_path, width=0.1, config_path="config/config.yaml")
     """Trains all models for one seed and one test window and writes the test forecasts."""
     params = load_config(config_path)
     params.update(training=True, verbose=False, seed=seed, model_overrides=False)
-    data = panel_data(load_panel(params), params.get("input_scale", 1))
+    days = int(params.get("target_days", 1))
+    data = panel_data(load_panel(params), params.get("input_scale", 1), days)
     rows = split_rows(len(data["dates"]), params, test_start, width)
     sets = {name: panel_windows(data, days, params["window_size"]) for name, days in rows.items()}
     print("Samples:", ", ".join(f"{name} {len(sets[name][1])}" for name in sets), flush=True)
     with open(out_path, "w", newline="", encoding="utf-8") as file, \
             tempfile.TemporaryDirectory() as workdir:
         file.write(",".join(FIELDS) + "\n")
-        results = benchmark_forecasts(sets, data).items()
+        results = benchmark_forecasts(sets, data, days).items()
         for name, forecasts in chain(results, trained_forecasts(params, sets, workdir)):
-            table = forecast_rows(name, forecasts, sets, data, (seed, test_start))
+            table = forecast_rows(name, forecasts, sets, data, (seed, test_start, days))
             table.to_csv(file, header=False, index=False)
             file.flush()
             print(f"{name}: validation MAE {table['val_mae'].iat[0]}, IC {table['val_ic'].iat[0]}")
@@ -277,13 +294,13 @@ def load_forecasts(paths):
     return frame, averaged
 
 
-def ic_test(ics, reference=None):
+def ic_test(ics, reference=None, max_lag=None):
     """Newey-West test of the mean daily IC, or of the mean daily IC difference to a reference."""
     values = ics if reference is None else ics - reference
     values = values.dropna()
     if len(values) < 3:
         return {"mean": float("nan"), "p_value": float("nan")}
-    return newey_west_test(values.to_numpy())
+    return newey_west_test(values.to_numpy(), max_lag)
 
 
 def portfolio(frame):

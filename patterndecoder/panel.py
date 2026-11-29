@@ -233,7 +233,7 @@ def describe_panel(panel, params):
         print(f"Tickers without data: {', '.join(missing) if missing else 'none'}")
 
 
-def panel_data(panel, input_scale=1):
+def panel_data(panel, input_scale=1, target_days=1):
     """
     Features and targets of a panel.
 
@@ -243,7 +243,10 @@ def panel_data(panel, input_scale=1):
         day), the panel's mean log return, the log volume relative to its mean
         over the 20 days before, and the range log(high / low), returns and
         range multiplied by ``input_scale``; ``target`` (days x stocks): the
-        excess log return; ``oracle`` for the synthetic panel.
+        excess log return of that day, or with ``target_days`` above 1 the sum
+        of the excess log returns of that day and the following days (NaN
+        where one of them is missing or after the end of the data); ``oracle``
+        for the synthetic panel, its expectation of the target.
     """
     wide = {
         column: panel.pivot(index="Date", columns="Ticker", values=column).sort_index()
@@ -265,16 +268,20 @@ def panel_data(panel, input_scale=1):
         ],
         axis=-1,
     )
+    target = excess.rolling(target_days).sum().shift(1 - target_days)
     data = {
         "dates": returns.index,
         "tickers": list(returns.columns),
         "features": features.astype("float32"),
-        "target": excess.to_numpy(dtype=float, copy=True),
+        "target": target.to_numpy(dtype=float, copy=True),
     }
     if "Oracle" in panel:
         oracle = panel.pivot(index="Date", columns="Ticker", values="Oracle")
         oracle = oracle.reindex(index=returns.index, columns=returns.columns)
-        data["oracle"] = oracle.to_numpy(dtype=float, copy=True)
+        # the excess returns follow an AR(1) with coefficient -REVERSAL, so the
+        # expected sum over target_days days is the next day's times this factor
+        factor = sum((-REVERSAL) ** day for day in range(target_days))
+        data["oracle"] = factor * oracle.to_numpy(dtype=float, copy=True)
     return data
 
 
@@ -311,7 +318,9 @@ def split_rows(count, params, test_start, width=0.1):
     Target days (rows) of one walk-forward window, as in robustness.split_window:
     the test window covers the share test_start to test_start + width of the
     days, the training days are all days before it, and their last
-    ``validation_split`` share is the validation set.
+    ``validation_split`` share is the validation set. With ``target_days``
+    above 1, the last ``target_days - 1`` days of each part are left out, so
+    that no target sums returns of the next part.
 
     Returns:
         dict: ``fit``, ``val`` and ``test`` arrays of rows.
@@ -322,10 +331,11 @@ def split_rows(count, params, test_start, width=0.1):
     if not window < start < end:
         raise ValueError(f"Test window {test_start}+{width} is outside the data")
     n_val = int(start * float(params["validation_split"]))
+    gap = int(params.get("target_days", 1)) - 1
     return {
-        "fit": np.arange(window, start - n_val),
-        "val": np.arange(start - n_val, start),
-        "test": np.arange(start, end),
+        "fit": np.arange(window, start - n_val - gap),
+        "val": np.arange(start - n_val, start - gap),
+        "test": np.arange(start, end - gap),
     }
 
 

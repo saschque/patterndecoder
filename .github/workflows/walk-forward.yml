@@ -4,8 +4,9 @@ name: Walk-forward evaluation
 # their forecasts with the benchmarks (patterndecoder/robustness.py); for the
 # panels (DAX-PANEL, SDAX-PANEL, FTSE250-PANEL, SYNTH-PANEL) it runs the
 # cross-section study instead (patterndecoder/cross_section.py), and with
-# target_days above 1 in the overrides the study of returns over several days
-# (patterndecoder/weekly.py). Started by hand only. The ticker (a Yahoo Finance
+# target_days above 1 in the overrides the studies of returns over several
+# days (patterndecoder/weekly.py, patterndecoder/weekly_cross_section.py); see
+# .github/scripts/study-module.sh. Started by hand only. The ticker (a Yahoo Finance
 # ticker, a synthetic series or a panel) and single config values can be
 # changed for robustness checks; all other settings come from config/config.yaml.
 
@@ -112,9 +113,7 @@ jobs:
       - name: Train all models for one seed and one test window
         run: |
           mkdir -p wf-out
-          module=patterndecoder.robustness
-          if [[ "$TICKER" == *-PANEL ]]; then module=patterndecoder.cross_section; fi
-          if jq -e '(.target_days // 1) > 1' <<< "$OVERRIDES" > /dev/null; then module=patterndecoder.weekly; fi
+          module=$(bash .github/scripts/study-module.sh)
           python -m "$module" run --seed ${{ matrix.seed }} \
             --test-start ${{ matrix.start }} --out wf-out/s${{ matrix.seed }}_w${{ matrix.start }}.csv
 
@@ -157,9 +156,7 @@ jobs:
       - name: Summarize
         run: |
           echo "### ${TICKER}, overrides ${OVERRIDES}" >> "$GITHUB_STEP_SUMMARY"
-          module=patterndecoder.robustness
-          if [[ "$TICKER" == *-PANEL ]]; then module=patterndecoder.cross_section; fi
-          if jq -e '(.target_days // 1) > 1' <<< "$OVERRIDES" > /dev/null; then module=patterndecoder.weekly; fi
+          module=$(bash .github/scripts/study-module.sh)
           python -m "$module" summarize wf-results/*.csv --out wf-summary.csv
           echo "--- pooled"; cat wf-summary.csv
           echo "--- windows"; cat wf-summary_windows.csv
