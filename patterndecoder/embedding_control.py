@@ -50,9 +50,12 @@ Usage (the workflow runs it with {"study": "embedding_control"} in the overrides
     python -m patterndecoder.embedding_control summarize runs/*.csv --out summary.csv
 """
 
+import os
 import statistics
+import tempfile
 
 import numpy as np
+import yaml
 
 from patterndecoder import cross_section, robustness
 from patterndecoder.evaluation import diebold_mariano
@@ -91,12 +94,18 @@ PANEL_FILES = [
 
 
 def run(seed, test_start, out_path, width=0.1, config_path="config/config.yaml"):
-    """Trains the models of the design for one seed and one test window."""
-    if str(load_config(config_path)["ticker"]).endswith("-PANEL"):
-        cross_section.run(seed, test_start, out_path, width, config_path, models=PANEL_FILES)
-    else:
-        models = model_files() + CONTROL_FILES
-        robustness.run(seed, test_start, out_path, width, config_path, models=models)
+    """
+    Trains the models of the design for one seed and one test window: with the
+    config and the model list of the design written to a temporary config.
+    """
+    params = load_config(config_path)
+    panel = str(params["ticker"]).endswith("-PANEL")
+    params["model_files"] = PANEL_FILES if panel else model_files() + CONTROL_FILES
+    with tempfile.TemporaryDirectory() as folder:
+        path = os.path.join(folder, "config.yaml")
+        with open(path, "w", encoding="utf-8") as file:
+            yaml.safe_dump(params, file)
+        (cross_section if panel else robustness).run(seed, test_start, out_path, width, path)
 
 
 def one_sided(result, better_if_positive=False):

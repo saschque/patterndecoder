@@ -256,17 +256,20 @@ def panel_model_files(params):
     return [path for path in model_files() if not names or load_config(path)["name"] in names]
 
 
-def trained_forecasts(params, sets, workdir, models=None):
-    """Yields the name and the forecasts of each model to train (by default panel_model_files)."""
-    for model_yaml in models or panel_model_files(params):
+def trained_forecasts(params, sets, workdir):
+    """
+    Yields the name and the forecasts of each model to train: the config's
+    list ``model_files``, by default those of panel_model_files.
+    """
+    for model_yaml in params.get("model_files") or panel_model_files(params):
         model, config_path = build_model(params, model_yaml, workdir)
         yield load_config(model_yaml)["name"], train(model, sets, load_config(config_path))
 
 
-def run(seed, test_start, out_path, width=0.1, config_path="config/config.yaml", models=None):
+def run(seed, test_start, out_path, width=0.1, config_path="config/config.yaml"):
     """
-    Trains the models (by default those of panel_model_files) for one seed and
-    one test window and writes the test forecasts.
+    Trains the models (see trained_forecasts) for one seed and one test window
+    and writes the test forecasts.
     """
     params = load_config(config_path)
     params.update(training=True, verbose=False, seed=seed, model_overrides=False)
@@ -282,7 +285,7 @@ def run(seed, test_start, out_path, width=0.1, config_path="config/config.yaml",
         file.write(",".join(FIELDS) + "\n")
         for name, forecasts in chain(
             benchmark_forecasts(sets, data, days).items(),
-            trained_forecasts(params, sets, workdir, models),
+            trained_forecasts(params, sets, workdir),
         ):
             table = forecast_rows(name, forecasts, sets, data, (seed, test_start, days))
             table.to_csv(file, header=False, index=False)

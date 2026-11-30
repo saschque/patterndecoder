@@ -32,8 +32,12 @@ def test_control_models_use_the_dense_embedding(tmp_path):
 def test_run_trains_the_models_of_the_design(tmp_path, monkeypatch):
     """Volume runs train all models and the controls; panel runs the six models of the 3 x 2."""
     calls = {}
-    monkeypatch.setattr(robustness, "run", lambda *args, models: calls.update(series=models))
-    monkeypatch.setattr(cross_section, "run", lambda *args, models: calls.update(panel=models))
+
+    def recorder(kind):
+        return lambda *args: calls.update({kind: load_config(args[4])["model_files"]})
+
+    monkeypatch.setattr(robustness, "run", recorder("series"))
+    monkeypatch.setattr(cross_section, "run", recorder("panel"))
     _, series_config = write_config(tmp_path, ticker="^NDX")
     embedding_control.run(11, 0.5, "out.csv", config_path=series_config)
     _, panel_config = write_config(tmp_path, ticker="SDAX-PANEL")
