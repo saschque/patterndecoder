@@ -43,7 +43,11 @@ Example:
 """
 
 import tensorflow as tf
-from patterndecoder.embedding import TokenEmbedding, SinusoidalPositionalEncoding
+from patterndecoder.embedding import (
+    DenseTokenEmbedding,
+    SinusoidalPositionalEncoding,
+    TokenEmbedding,
+)
 from patterndecoder.attention import build_attention
 
 
@@ -582,3 +586,15 @@ class TransformerBlock(tf.keras.Model):
         transformer_output = self.ffn(dec_outputs, training=training)
 
         return transformer_output
+
+
+class TransformerNoConvBlock(TransformerBlock):
+    """
+    Transformer with the dense token embedding of PatternDecoderNoConvBlock
+    instead of the convolutional one: a control model of the embedding study
+    (patterndecoder/embedding_control.py, models/controls/).
+    """
+
+    def build_token_embedding(self, params):
+        """Returns a dense projection instead of the convolutional token embedding."""
+        return DenseTokenEmbedding(params["d_model"])

@@ -173,8 +173,11 @@ def csv_row(row, seed, test_start):
     }
 
 
-def run(seed, test_start, out_path, width=0.1, config_path="config/config.yaml"):
-    """Trains all models for one seed and one test window and writes the forecasts."""
+def run(seed, test_start, out_path, width=0.1, config_path="config/config.yaml", models=None):
+    """
+    Trains the models (by default all, see model_files) for one seed and one
+    test window and writes the forecasts.
+    """
     params = load_config(config_path)
     if not params.get("validation_split"):
         raise ValueError("The walk-forward evaluation needs a validation_split above 0")
@@ -185,7 +188,7 @@ def run(seed, test_start, out_path, width=0.1, config_path="config/config.yaml")
     with results_writer(out_path, FIELDS) as (write_row, workdir):
         for row in benchmark_rows(*data, params, oracle):
             write_row(csv_row(row, seed, test_start))
-        for model_yaml in model_files():
+        for model_yaml in models or model_files():
             for row in model_rows(params, model_yaml, data, workdir):
                 write_row(csv_row(row, seed, test_start))
 

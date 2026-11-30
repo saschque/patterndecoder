@@ -538,3 +538,15 @@ class AutoPatternDecoderBlock(PatternDecoderBlock):
             attn,
             params["activation"],
         )
+
+
+class DecoderOnlyTransformerNoConvBlock(DecoderOnlyTransformer):
+    """
+    Decoder-only Transformer with the dense token embedding of
+    PatternDecoderNoConvBlock instead of the convolutional one: a control model
+    of the embedding study (patterndecoder/embedding_control.py, models/controls/).
+    """
+
+    def build_token_embedding(self, params):
+        """Returns a dense projection instead of the convolutional token embedding."""
+        return DenseTokenEmbedding(params["d_model"])

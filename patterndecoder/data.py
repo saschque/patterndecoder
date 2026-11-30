@@ -129,12 +129,21 @@ def describe_returns(close):
     )
 
 
+def describe_volume(volume):
+    """The number and share of trading days with a reported (positive) volume."""
+    reported = volume.fillna(0) > 0
+    share = 100 * reported.mean()
+    return f"volume reported on {int(reported.sum())} of {len(volume)} days ({share:.1f} %)"
+
+
 def main(config_path="config/config.yaml"):
     """Downloads the configured data if needed, checks them and reports whether they match."""
     with open(config_path, encoding="utf-8") as file:
         params = yaml.safe_load(file)
     dataframe = get_stock_data(params)
     print(describe_returns(dataframe[params["columns"][0]]))
+    if "Volume" in dataframe:
+        print(describe_volume(dataframe["Volume"]))
     summary = (
         f"{params['ticker']}: {len(dataframe)} rows, "
         f"{dataframe.index[0].date()} to {dataframe.index[-1].date()}"

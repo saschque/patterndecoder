@@ -256,27 +256,33 @@ def panel_model_files(params):
     return [path for path in model_files() if not names or load_config(path)["name"] in names]
 
 
-def trained_forecasts(params, sets, workdir):
-    """Yields the name and the forecasts of each model to train."""
-    for model_yaml in panel_model_files(params):
+def trained_forecasts(params, sets, workdir, models=None):
+    """Yields the name and the forecasts of each model to train (by default panel_model_files)."""
+    for model_yaml in models or panel_model_files(params):
         model, config_path = build_model(params, model_yaml, workdir)
         yield load_config(model_yaml)["name"], train(model, sets, load_config(config_path))
 
 
-def run(seed, test_start, out_path, width=0.1, config_path="config/config.yaml"):
-    """Trains all models for one seed and one test window and writes the test forecasts."""
+def run(seed, test_start, out_path, width=0.1, config_path="config/config.yaml", models=None):
+    """
+    Trains the models (by default those of panel_model_files) for one seed and
+    one test window and writes the test forecasts.
+    """
     params = load_config(config_path)
     params.update(training=True, verbose=False, seed=seed, model_overrides=False)
     days = int(params.get("target_days", 1))
     data = panel_data(load_panel(params), params.get("input_scale", 1), days)
-    rows = split_rows(len(data["dates"]), params, test_start, width)
-    sets = {name: panel_windows(data, days, params["window_size"]) for name, days in rows.items()}
+    sets = {
+        name: panel_windows(data, part, params["window_size"])
+        for name, part in split_rows(len(data["dates"]), params, test_start, width).items()
+    }
     print("Samples:", ", ".join(f"{name} {len(sets[name][1])}" for name in sets), flush=True)
     with open(out_path, "w", newline="", encoding="utf-8") as file, \
             tempfile.TemporaryDirectory() as workdir:
         file.write(",".join(FIELDS) + "\n")
         for name, forecasts in chain(
-            benchmark_forecasts(sets, data, days).items(), trained_forecasts(params, sets, workdir)
+            benchmark_forecasts(sets, data, days).items(),
+            trained_forecasts(params, sets, workdir, models),
         ):
             table = forecast_rows(name, forecasts, sets, data, (seed, test_start, days))
             table.to_csv(file, header=False, index=False)
@@ -435,9 +441,12 @@ def daily_ics(frames):
     return models, ics, validation
 
 
-def summarize(paths, out_path=None):
-    """Prints the pooled results; optionally writes them and the per-window results as CSV."""
-    frames = load_forecasts(paths)
+def summarize(paths, out_path=None, frames=None):
+    """
+    Prints the pooled results; optionally writes them and the per-window
+    results as CSV. ``frames`` (load_forecasts) saves reading the files again.
+    """
+    frames = frames or load_forecasts(paths)
     models, ics, validation = daily_ics(frames)
     pooled = [model_row(name, frames, ics, validation) for name in models]
     windows = window_rows(frames[1], models)
