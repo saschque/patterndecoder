@@ -79,6 +79,18 @@ def test_search_chooses_on_the_mean_validation_score():
     assert settings["A"] == candidates[2]
 
 
+def test_ties_go_to_the_lowest_setting_whatever_the_row_order():
+    """Equal mean scores choose the setting with the lower index."""
+    rows = [
+        {"model": "A", "config": config, "seed": "101", "val_mae": "0.2", "val_ic": ""}
+        for config in ("3", "1", "2")
+    ]
+    candidates = model_tuning.configurations()
+    for ordered in (rows, rows[::-1]):
+        chosen, _, _ = model_tuning.chosen_settings(ordered)
+        assert chosen == {"A": candidates[1]}
+
+
 def test_family_test_compares_the_validation_choices():
     """H1 compares the PatternDecoder variant and the other model best on validation."""
     lines = model_tuning.series_lines(series_rows())

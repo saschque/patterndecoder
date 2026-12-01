@@ -1,4 +1,96 @@
 {
+ "FTSE250-PANEL": {
+  "Autoformer": {
+   "d_model": 16,
+   "dropout": 0.1,
+   "learning_rate": 0.0003,
+   "n_heads": 4,
+   "n_layers_dec": 2,
+   "n_layers_enc": 3,
+   "token_embedding": "dense",
+   "units": 32
+  },
+  "DecoderOnlyTransformer": {
+   "d_model": 16,
+   "dropout": 0.3,
+   "learning_rate": 0.0003,
+   "n_heads": 4,
+   "n_layers_dec": 1,
+   "n_layers_enc": 2,
+   "token_embedding": "conv",
+   "units": 32
+  },
+  "DecoderOnlyTransformer_Conv": {
+   "d_model": 16,
+   "dropout": 0.1,
+   "learning_rate": 0.0001,
+   "n_heads": 2,
+   "n_layers_dec": 1,
+   "n_layers_enc": 2,
+   "token_embedding": "dense",
+   "units": 64
+  },
+  "Informer": {
+   "d_model": 32,
+   "dropout": 0.1,
+   "learning_rate": 0.0001,
+   "n_heads": 4,
+   "n_layers_dec": 1,
+   "n_layers_enc": 1,
+   "token_embedding": "conv",
+   "units": 128
+  },
+  "PatternDecoder": {
+   "d_model": 32,
+   "dropout": 0.1,
+   "learning_rate": 0.0001,
+   "n_heads": 4,
+   "n_layers_dec": 1,
+   "n_layers_enc": 1,
+   "token_embedding": "conv",
+   "units": 128
+  },
+  "PatternDecoderNoConvBlock": {
+   "d_model": 16,
+   "dropout": 0.3,
+   "learning_rate": 0.0003,
+   "n_heads": 4,
+   "n_layers_dec": 1,
+   "n_layers_enc": 2,
+   "token_embedding": "conv",
+   "units": 32
+  },
+  "Transformer": {
+   "d_model": 16,
+   "dropout": 0.1,
+   "learning_rate": 0.0001,
+   "n_heads": 2,
+   "n_layers_dec": 1,
+   "n_layers_enc": 2,
+   "token_embedding": "dense",
+   "units": 64
+  },
+  "Transformer_Conv": {
+   "d_model": 32,
+   "dropout": 0.3,
+   "learning_rate": 0.0001,
+   "n_heads": 4,
+   "n_layers_dec": 1,
+   "n_layers_enc": 1,
+   "token_embedding": "dense",
+   "units": 64
+  },
+  "Transformer_Logsparse": {
+   "d_model": 16,
+   "dropout": 0.1,
+   "learning_rate": 0.0001,
+   "n_heads": 4,
+   "n_layers_dec": 1,
+   "n_layers_enc": 2,
+   "token_embedding": "dense",
+   "units": 32
+  }
+ },
  "SDAX-PANEL": {
   "Autoformer": {
    "d_model": 16,

@@ -217,7 +217,9 @@ def chosen_settings(rows):
     candidates = configurations()
     chosen, table, trials = {}, [], []
     for name, by_config in scores.items():
-        means = {index: statistics.mean(values) for index, values in by_config.items()}
+        means = {index: statistics.mean(values) for index, values in sorted(by_config.items())}
+        # ties (settings a model does not use, e.g. encoder layers without an
+        # encoder) go to the lowest index, whatever the order of the rows
         best = (max if panel else min)(means, key=means.get)
         chosen[name] = candidates[best]
         table.append({
