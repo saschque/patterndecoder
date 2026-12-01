@@ -175,20 +175,25 @@ def panel_lines(frames):
     return lines
 
 
-def summarize(paths, out_path=None):
+def summarize_with(paths, out_path, panel_tests, series_tests):
     """
-    Prints the usual walk-forward or cross-section summary and the tests of
-    the design; optionally writes the pooled results as CSV.
+    Prints the usual walk-forward or cross-section summary (optionally written
+    as CSV) and returns the lines of a design's tests: ``panel_tests(frames)``
+    for a panel, ``series_tests(rows)`` for a single series.
     """
     with open(paths[0], encoding="utf-8") as file:
         panel = "ticker" in file.readline().strip().split(",")
     if panel:
         frames = cross_section.load_forecasts(paths)
         cross_section.summarize(paths, out_path, frames)
-        lines = panel_lines(frames)
-    else:
-        robustness.summarize(paths, out_path)
-        lines = series_lines(read_csv_rows(paths))
+        return panel_tests(frames)
+    robustness.summarize(paths, out_path)
+    return series_tests(read_csv_rows(paths))
+
+
+def summarize(paths, out_path=None):
+    """Prints the usual summary and the tests of the design."""
+    lines = summarize_with(paths, out_path, panel_lines, series_lines)
     publish_summary("Embedding control: tests of the design", "\n".join(lines))
 
 

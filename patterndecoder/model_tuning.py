@@ -62,7 +62,7 @@ import numpy as np
 import yaml
 
 from patterndecoder import cross_section, robustness
-from patterndecoder.embedding_control import one_sided, verdict
+from patterndecoder.embedding_control import one_sided, summarize_with, verdict
 from patterndecoder.evaluation import diebold_mariano
 from patterndecoder.experiments import (
     build_model,
@@ -312,13 +312,7 @@ def summarize(paths, out_path=None):
             robustness.write_csv(out_path, table)
             robustness.write_csv(out_path.replace(".csv", "_windows.csv"), chosen_settings(rows)[2])
         return
-    if "ticker" in header:
-        frames = cross_section.load_forecasts(paths)
-        cross_section.summarize(paths, out_path, frames)
-        lines = panel_lines(frames)
-    else:
-        robustness.summarize(paths, out_path)
-        lines = series_lines(read_csv_rows(paths))
+    lines = summarize_with(paths, out_path, panel_lines, series_lines)
     publish_summary("Per-model tuning: test of the design", "\n".join(lines))
 
 
