@@ -1,3 +1,4 @@
+# pylint: disable=no-member
 """
 Tests for the long-memory study.
 
@@ -144,7 +145,7 @@ def test_long_models_read_the_whole_window():
         assert not np.allclose(model(inputs).numpy(), model(changed).numpy())
 
 
-class Zero(tf.keras.Model):  # pylint: disable=too-many-ancestors
+class Zero(tf.keras.Model):  # pylint: disable=too-many-ancestors,too-few-public-methods
     """A model that forecasts zero."""
 
     def call(self, inputs, training=False):  # pylint: disable=unused-argument
