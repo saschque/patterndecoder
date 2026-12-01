@@ -432,7 +432,13 @@ class TransformerBlock(tf.keras.Model):
         )
 
     def build_token_embedding(self, params):
-        """Returns the token embedding of the inputs (a 1D convolution)."""
+        """
+        Returns the token embedding of the inputs: a 1D convolution over
+        neighbouring steps, or with ``token_embedding: dense`` a dense
+        projection of each step.
+        """
+        if params.get("token_embedding", "conv") == "dense":
+            return DenseTokenEmbedding(params["d_model"])
         return TokenEmbedding(params["d_model"])
 
     def build_encoder(self, params, attn):

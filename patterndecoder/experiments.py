@@ -13,7 +13,7 @@ import tempfile
 import tensorflow as tf
 import yaml
 
-from patterndecoder.utils import load_model
+from patterndecoder.utils import load_config, load_model
 
 
 def build_model(params, model_yaml, workdir):
@@ -21,9 +21,13 @@ def build_model(params, model_yaml, workdir):
     Writes ``params`` to a config file in ``workdir`` and builds the model.
 
     compile_and_train reads its settings from a config file, so each trial
-    gets its own. Returns (model, config_path).
+    gets its own. Settings for single models, ``model_params`` (model name ->
+    settings, as tuned in patterndecoder/model_tuning.py), replace the general
+    ones for that model. Returns (model, config_path).
     """
     params = dict(params)
+    tuned = params.pop("model_params", None) or {}
+    params.update(tuned.get(load_config(model_yaml)["name"], {}))
     params["tmp_weights_file"] = os.path.join(workdir, "")
     params["tmp_history_file"] = os.path.join(workdir, "")
     config_path = os.path.join(workdir, "config.yaml")

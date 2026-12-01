@@ -39,6 +39,7 @@ n_heads: 4
 units: 64
 n_layers_enc: 2  # shared by all models; chosen on the validation split in the seed and layer study
 n_layers_dec: 1
+token_embedding: conv  # conv: 1D convolution over neighbouring days; dense: each day by itself (results/embedding_control.md)
 activation: gelu
 #data_params:
 data_path: data/
