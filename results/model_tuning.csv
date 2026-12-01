@@ -1,0 +1,55 @@
+data_set,model,tuned,default,val_tuned,search_val,search_default_val,chosen,n_layers_enc,n_layers_dec,d_model,units,n_heads,dropout,learning_rate,token_embedding
+S&P 500 volume,HARX,0.0948415,0.0948415,0.0916471,nan,nan,,,,,,,,,
+S&P 500 volume,PatternDecoder,0.0951753,0.0978472,0.0975651,0.089035,0.095107,4,1,1,64,256,4,0.3,0.001,conv
+S&P 500 volume,PatternDecoderNoConvBlock,0.0953514,0.0954598,0.0962871,0.08733,0.09294,4,1,1,64,256,4,0.3,0.001,conv
+S&P 500 volume,PatternDecoderNoLstmBlock,0.0957378,0.0980417,0.0972411,0.088068,0.096273,4,1,1,64,256,4,0.3,0.001,conv
+S&P 500 volume,PatternDecoder_Conv,0.0958262,0.0977419,0.09648,0.088092,0.095526,22,3,2,32,64,2,0.1,0.001,dense
+S&P 500 volume,Transformer_Logsparse,0.0962532,0.0990428,0.0980071,0.08953,0.097325,24,3,2,64,128,4,0.1,0.001,dense
+S&P 500 volume,Transformer,0.096439,0.0978893,0.0980024,0.088876,0.095131,4,1,1,64,256,4,0.3,0.001,conv
+S&P 500 volume,DecoderOnlyTransformer,0.0966234,0.097865,0.097151,0.089049,0.096678,24,3,2,64,128,4,0.1,0.001,dense
+S&P 500 volume,Transformer_Conv,0.0967048,0.0986721,0.0987004,0.088776,0.097616,4,1,1,64,256,4,0.3,0.001,conv
+S&P 500 volume,Informer,0.0971118,0.1014488,0.0978448,0.089598,0.098769,11,2,1,64,128,2,0.3,0.001,dense
+S&P 500 volume,DecoderOnlyTransformer_Conv,0.0973578,0.098325,0.0974806,0.086781,0.095034,20,3,1,64,256,4,0.3,0.0003,conv
+S&P 500 volume,PatternDecoderBlockNoCrossAttention,0.0977896,0.1005833,0.0990172,0.088901,0.102736,7,1,2,64,128,4,0.1,0.001,conv
+S&P 500 volume,PatternDecoder_Autocorr,0.1019553,0.1058482,0.1013386,0.091647,0.101752,16,3,1,16,64,4,0.1,0.001,conv
+S&P 500 volume,Autoformer,0.102614,0.1055701,0.1024355,0.091124,0.101124,7,1,2,64,128,4,0.1,0.001,conv
+Nasdaq-100 volume,PatternDecoderNoConvBlock,0.1037851,0.1044043,0.1045349,0.087548,0.089462,16,3,1,16,64,4,0.1,0.001,conv
+Nasdaq-100 volume,PatternDecoder,0.1039508,0.1060749,0.1049709,0.085652,0.090551,4,1,1,64,256,4,0.3,0.001,conv
+Nasdaq-100 volume,DecoderOnlyTransformer_Conv,0.1041936,0.105926,0.10592,0.086761,0.091012,10,2,1,16,64,2,0.1,0.0001,dense
+Nasdaq-100 volume,DecoderOnlyTransformer,0.1042566,0.1064648,0.1045945,0.08669,0.091815,20,3,1,64,256,4,0.3,0.0003,conv
+Nasdaq-100 volume,Transformer,0.1042766,0.1067756,0.1052068,0.085849,0.090159,4,1,1,64,256,4,0.3,0.001,conv
+Nasdaq-100 volume,PatternDecoderNoLstmBlock,0.1044316,0.1063037,0.104665,0.084071,0.092175,4,1,1,64,256,4,0.3,0.001,conv
+Nasdaq-100 volume,Transformer_Logsparse,0.1044497,0.1058962,0.1045998,0.085848,0.090376,17,3,1,32,64,2,0.1,0.001,conv
+Nasdaq-100 volume,PatternDecoder_Conv,0.1044665,0.105994,0.105486,0.086857,0.09058,18,3,1,64,128,2,0.1,0.0001,dense
+Nasdaq-100 volume,PatternDecoderBlockNoCrossAttention,0.1053477,0.1078438,0.1069793,0.087225,0.095135,7,1,2,64,128,4,0.1,0.001,conv
+Nasdaq-100 volume,Informer,0.1053524,0.1083221,0.1050595,0.084893,0.09241,19,3,1,64,256,2,0.3,0.001,dense
+Nasdaq-100 volume,Transformer_Conv,0.1056598,0.1069089,0.1070013,0.086289,0.09168,4,1,1,64,256,4,0.3,0.001,conv
+Nasdaq-100 volume,HARX,0.1070629,0.1070629,0.1088456,nan,nan,,,,,,,,,
+Nasdaq-100 volume,PatternDecoder_Autocorr,0.1077144,0.1110818,0.1063732,0.087428,0.093177,4,1,1,64,256,4,0.3,0.001,conv
+Nasdaq-100 volume,Autoformer,0.1086144,0.1108246,0.1071385,0.089121,0.09214,17,3,1,32,64,2,0.1,0.001,conv
+SDAX cross section,PatternDecoder_Conv,0.04233,0.03283,0.02284,0.036077,0.014361,3,1,1,32,128,4,0.1,0.0001,conv
+SDAX cross section,PatternDecoder,0.03953,0.03462,0.02581,0.037134,0.031577,10,2,1,16,64,2,0.1,0.0001,dense
+SDAX cross section,PatternDecoderNoConvBlock,0.03953,0.03975,0.02581,0.037134,0.028963,10,2,1,16,64,2,0.1,0.0001,dense
+SDAX cross section,Transformer,0.03848,0.02819,0.02565,0.042436,0.015357,10,2,1,16,64,2,0.1,0.0001,dense
+SDAX cross section,PatternDecoderNoLstmBlock,0.03759,0.03243,0.02673,0.038954,0.035756,18,3,1,64,128,2,0.1,0.0001,dense
+SDAX cross section,Informer,0.03636,0.03066,0.02364,0.034606,0.025442,15,3,1,16,64,2,0.1,0.0001,dense
+SDAX cross section,PatternDecoder_Autocorr,0.03606,0.03236,0.01869,0.026072,0.010998,1,1,1,16,32,4,0.3,0.001,conv
+SDAX cross section,Transformer_Conv,0.03486,0.02984,0.02218,0.032673,0.014646,18,3,1,64,128,2,0.1,0.0001,dense
+SDAX cross section,PatternDecoderBlockNoCrossAttention,0.03456,0.02245,0.02275,0.041841,0.017945,21,3,2,16,32,4,0.1,0.0003,dense
+SDAX cross section,Reversal,0.03376,0.03377,0.02907,nan,nan,,,,,,,,,
+SDAX cross section,Autoformer,0.03127,0.02458,0.02052,0.021663,0.002341,16,3,1,16,64,4,0.1,0.001,conv
+SDAX cross section,Linear,0.02743,0.02759,0.00825,nan,nan,,,,,,,,,
+SDAX cross section,Transformer_Logsparse,0.0238,0.02958,0.00555,0.039831,0.025004,24,3,2,64,128,4,0.1,0.001,dense
+SDAX cross section,DecoderOnlyTransformer,0.01647,0.0222,0.00897,0.028502,-0.005539,16,3,1,16,64,4,0.1,0.001,conv
+SDAX cross section,DecoderOnlyTransformer_Conv,0.00792,0.02215,0.00975,0.02864,0.010005,6,1,2,16,32,2,0.3,0.0001,dense
+FTSE 250 cross section,PatternDecoderNoConvBlock,0.04468,0.04052,0.03547,0.016255,0.010482,9,2,1,16,32,4,0.3,0.0003,conv
+FTSE 250 cross section,Transformer,0.04328,0.03571,0.03576,0.021098,0.000876,10,2,1,16,64,2,0.1,0.0001,dense
+FTSE 250 cross section,PatternDecoder,0.04138,0.03425,0.0288,0.016655,0.011028,3,1,1,32,128,4,0.1,0.0001,conv
+FTSE 250 cross section,Transformer_Conv,0.04074,0.03459,0.03047,0.021753,0.002188,2,1,1,32,64,4,0.3,0.0001,dense
+FTSE 250 cross section,Transformer_Logsparse,0.03977,0.03219,0.0349,0.019667,-0.005705,8,2,1,16,32,4,0.1,0.0001,dense
+FTSE 250 cross section,DecoderOnlyTransformer_Conv,0.03825,0.02305,0.02778,0.016696,0.005812,10,2,1,16,64,2,0.1,0.0001,dense
+FTSE 250 cross section,Informer,0.03725,0.03598,0.02559,0.017381,0.01127,3,1,1,32,128,4,0.1,0.0001,conv
+FTSE 250 cross section,Reversal,0.03615,0.03615,0.03696,nan,nan,,,,,,,,,
+FTSE 250 cross section,Linear,0.02866,0.02864,0.02481,nan,nan,,,,,,,,,
+FTSE 250 cross section,DecoderOnlyTransformer,0.02549,0.03176,0.016,0.015107,0.005768,9,2,1,16,32,4,0.3,0.0003,conv
+FTSE 250 cross section,Autoformer,0.02502,0.02541,0.01493,0.019589,0.00065,21,3,2,16,32,4,0.1,0.0003,dense
