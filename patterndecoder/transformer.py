@@ -604,3 +604,19 @@ class TransformerNoConvBlock(TransformerBlock):
     def build_token_embedding(self, params):
         """Returns a dense projection instead of the convolutional token embedding."""
         return DenseTokenEmbedding(params["d_model"])
+
+
+class TransformerLongBlock(TransformerBlock):
+    """
+    Transformer with a long memory (patterndecoder/long_memory.py): the encoder
+    reads the whole input window, a year there, while the decoder reads only
+    its last ``recent_days`` days and attends to the encoded year. With a
+    window of ``recent_days`` days it computes the same as TransformerBlock.
+    """
+
+    def call(self, inputs, training=True):
+        """Encodes the whole window; decodes its last ``recent_days`` days."""
+        embedding = self.embed(inputs, training=training)
+        memory = self.encoder(embedding, training=training)
+        recent = embedding[:, -self.params["recent_days"] :]
+        return self.ffn(self.decoder(recent, memory, training=training), training=training)

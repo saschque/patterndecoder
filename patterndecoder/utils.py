@@ -93,7 +93,7 @@ def load_model(params, path="models/example.yaml"):
         set_seed(params)
         model = string_to_object(model_params["architecture"])(params, attn_spec, name)
         if params.get("revin", False):
-            model = RevIN(model, params.get("input_scale", 1))
+            model = RevIN(model, params.get("input_scale", 1), params.get("revin_days"))
     return model
 
 

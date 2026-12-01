@@ -550,3 +550,35 @@ class DecoderOnlyTransformerNoConvBlock(DecoderOnlyTransformer):
     def build_token_embedding(self, params):
         """Returns a dense projection instead of the convolutional token embedding."""
         return DenseTokenEmbedding(params["d_model"])
+
+
+class PatternDecoderLongBlock(PatternDecoderBlock):
+    """
+    PatternDecoder with a long memory (patterndecoder/long_memory.py): the LSTM
+    reads the whole input window, a year there, and the decoder reads only its
+    last ``recent_days`` days, whose cross-attention reads the LSTM states (plus
+    the embedding) of the whole window. With a window of ``recent_days`` days it
+    computes the same as PatternDecoderBlock.
+    """
+
+    def call(self, inputs, training=True):
+        """Runs the LSTM over the whole window; decodes its last ``recent_days`` days."""
+        embedding = self.embed(inputs, training=training)
+        memory = self.layernorm1(self.lstm_encode(inputs) + embedding)
+        recent = embedding[:, -self.params["recent_days"] :]
+        return self.ffn(self.decoder(recent, memory, training=training), training=training)
+
+
+class DecoderOnlyTransformerLongBlock(DecoderOnlyTransformer):
+    """
+    Decoder-only Transformer with a long memory (patterndecoder/long_memory.py):
+    the decoder reads the last ``recent_days`` days of the input window, and its
+    cross-attention reads the embedding of the whole window, a year there. With
+    a window of ``recent_days`` days it computes the same as DecoderOnlyTransformer.
+    """
+
+    def call(self, inputs, training=True):
+        """Decodes the last ``recent_days`` days, attending to the whole window."""
+        embedding = self.embed(inputs, training=training)
+        recent = embedding[:, -self.params["recent_days"] :]
+        return self.ffn(self.decoder(recent, embedding, training=training), training=training)

@@ -10,8 +10,8 @@ Wikipedia after the index changes of 25 April 2023, as archived in May 2023,
 with their London tickers. ``write_panel`` downloads their daily prices,
 adjusted for dividends and splits, with high, low and volume for the date range
 of the config (``ticker: DAX-PANEL``, ``SDAX-PANEL`` or ``FTSE250-PANEL``), or
-generates the synthetic panel (``ticker: SYNTH-PANEL``), and writes them to
-``<data_path>panel_<ticker>.csv``.
+generates a synthetic panel (``ticker: SYNTH-PANEL`` or ``SYNTH-EVENT-PANEL``),
+and writes them to ``<data_path>panel_<ticker>.csv``.
 ``panel_data`` turns a panel into input features and targets, ``panel_windows``
 into samples, and ``daily_ic`` and ``long_short`` measure cross-sectional
 forecasts.
@@ -21,6 +21,14 @@ common market factor and fat-tailed idiosyncratic returns that reverse by
 ``REVERSAL`` (10 %) of the previous day's idiosyncratic return. The excess
 return over the panel mean is then predictable from the previous day's excess
 return; the oracle forecast is -REVERSAL times that excess return.
+
+The synthetic event panel is the positive control of the long-memory study
+(patterndecoder/long_memory.py): the log volume of each of 40 stocks is a level
+plus an AR(1) with coefficient ``EVENT_PERSISTENCE`` and Gaussian shocks of
+standard deviation ``EVENT_SHOCK``, plus a spike of ``EVENT_SPIKE`` every
+``EVENT_PERIOD`` trading days (from a random phase) that halves each day. Its
+oracle, the expected log volume of each day given the days before, knows the
+level, the AR(1) and the schedule of the spikes.
 
 Usage:
     python -m patterndecoder.panel   (writes and describes the panel of the configured ticker)
@@ -95,6 +103,12 @@ VOLUME_DAYS = 20
 REVERSAL = 0.1
 SYNTHETIC_STOCKS = 40
 SYNTHETIC_SEED = 2026
+SYNTHETIC_EVENT_PANEL = "SYNTH-EVENT-PANEL"
+EVENT_PERIOD = 63
+EVENT_SPIKE = 1.0
+EVENT_DECAY = 0.5
+EVENT_PERSISTENCE = 0.9
+EVENT_SHOCK = 0.2
 
 
 def row_position(count, share):
@@ -193,10 +207,66 @@ def synthetic_panel(params, stocks=SYNTHETIC_STOCKS, reversal=REVERSAL, seed=SYN
     )
 
 
+def event_spikes(days, phase, period=EVENT_PERIOD):
+    """
+    Log volume added by events every ``period`` days, one of them on day
+    ``phase``: a spike of EVENT_SPIKE that falls by the factor EVENT_DECAY each
+    day after it (events before the first day included).
+    """
+    since = (np.arange(days) - phase) % period
+    return EVENT_SPIKE * EVENT_DECAY**since
+
+
+def event_volume(rng, days, stocks):
+    """
+    Log volume of the synthetic event panel (days x stocks) and its oracle, the
+    expected log volume of each day given the days before (NaN on the first).
+    """
+    level = rng.uniform(11, 15, stocks)
+    shocks = rng.normal(0, EVENT_SHOCK, (days, stocks))
+    persistent = np.empty((days, stocks))
+    persistent[0] = shocks[0] / np.sqrt(1 - EVENT_PERSISTENCE**2)
+    for row in range(1, days):
+        persistent[row] = EVENT_PERSISTENCE * persistent[row - 1] + shocks[row]
+    phases = rng.integers(0, EVENT_PERIOD, stocks)
+    spikes = np.column_stack([event_spikes(days, phase) for phase in phases])
+    oracle = level + spikes
+    oracle[1:] += EVENT_PERSISTENCE * persistent[:-1]
+    oracle[0] = np.nan
+    return level + persistent + spikes, oracle
+
+
+def synthetic_event_panel(params, stocks=SYNTHETIC_STOCKS, seed=SYNTHETIC_SEED):
+    """
+    Synthetic panel whose log volume has spikes every EVENT_PERIOD days (see
+    event_volume), on business days of the configured date range, with
+    ``Oracle`` and random-walk prices.
+    """
+    rng = np.random.default_rng(seed)
+    end = pd.Timestamp(params["end"]) - pd.Timedelta(days=1)
+    dates = pd.bdate_range(params["start"], end, name="Date")
+    log_volume, oracle = event_volume(rng, len(dates), stocks)
+    close = 100 * np.exp(np.cumsum(rng.normal(0, 0.01, log_volume.shape), axis=0))
+    spread = np.abs(rng.normal(0, 0.01, log_volume.shape))
+    values = {
+        "Volume": np.exp(log_volume),
+        "Oracle": oracle,
+        "Close": close,
+        "High": close * np.exp(spread / 2),
+        "Low": close * np.exp(-spread / 2),
+    }
+    tickers = [f"EVT{number:02d}" for number in range(1, stocks + 1)]
+    return long_format(
+        {name: pd.DataFrame(array, index=dates, columns=tickers) for name, array in values.items()}
+    )
+
+
 def write_panel(params):
     """Downloads or generates the panel of the configured ticker and writes it to its CSV file."""
     if params["ticker"] == SYNTHETIC_PANEL:
         panel = synthetic_panel(params)
+    elif params["ticker"] == SYNTHETIC_EVENT_PANEL:
+        panel = synthetic_event_panel(params)
     elif params["ticker"] in PANELS:
         panel = download_panel(params, PANELS[params["ticker"]])
     else:

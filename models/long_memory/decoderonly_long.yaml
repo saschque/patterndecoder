@@ -1,0 +1,3 @@
+name: DecoderOnlyTransformerLong
+architecture: patterndecoder.patterndecoder.DecoderOnlyTransformerLongBlock
+attention: patterndecoder.attention.MultiHeadAttention

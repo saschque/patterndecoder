@@ -35,21 +35,27 @@ class RevIN(tf.keras.Model):  # pylint: disable=too-many-ancestors
             inputs and keeps its name, which the checkpoint files use.
         input_scale (float): input_scale of the windowed dataset; the forecasts
             are returned in the units of the targets.
+        stats_days (int): If given, the mean and standard deviation come from
+            the last ``stats_days`` days of each window only, so that models
+            with longer windows are normalized like those with windows of that
+            length (patterndecoder/long_memory.py).
     """
 
-    def __init__(self, model, input_scale=1, **kwargs):
+    def __init__(self, model, input_scale=1, stats_days=None, **kwargs):
         kwargs.setdefault("name", model.name)
         super().__init__(**kwargs)
         self.inner = model
         self.input_scale = float(input_scale)
+        self.stats_days = int(stats_days) if stats_days else None
         self.gamma = self.add_weight(name="revin_gamma", shape=(), initializer="ones")
         self.beta = self.add_weight(name="revin_beta", shape=(), initializer="zeros")
 
     def call(self, inputs, training=False):
         """Normalizes the series input, runs the model and maps its forecasts back."""
         series = inputs[..., :1]
-        mean = tf.reduce_mean(series, axis=1, keepdims=True)
-        std = tf.math.reduce_std(series, axis=1, keepdims=True) + EPSILON
+        recent = series[:, -self.stats_days :] if self.stats_days else series
+        mean = tf.reduce_mean(recent, axis=1, keepdims=True)
+        std = tf.math.reduce_std(recent, axis=1, keepdims=True) + EPSILON
         normalized = (series - mean) / std * self.gamma + self.beta
         outputs = self.inner(tf.concat([normalized, inputs[..., 1:]], axis=-1), training=training)
         outputs = (outputs - self.beta) / (self.gamma + EPSILON)
@@ -64,5 +70,6 @@ class RevIN(tf.keras.Model):  # pylint: disable=too-many-ancestors
             "name": self.name,
             "trainable": self.trainable,
             "input_scale": self.input_scale,
+            "stats_days": self.stats_days,
             "model": self.inner.get_config(),
         }
