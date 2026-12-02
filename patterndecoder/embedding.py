@@ -145,6 +145,44 @@ class DenseTokenEmbedding(tf.keras.layers.Layer):
         return self.projection(inputs)
 
 
+def segments(inputs, length):
+    """
+    Cuts inputs of shape (batch_size, steps, features) into segments of
+    ``length`` steps: (batch_size, steps // length, length * features).
+    """
+    shape = tf.shape(inputs)
+    return tf.reshape(inputs, (shape[0], shape[1] // length, length * inputs.shape[-1]))
+
+
+class SegmentEmbedding(tf.keras.layers.Layer):
+    """
+    Segment token embedding, as in SegRNN and PatchTST: the window is cut into
+    segments of ``segment_length`` steps, and a dense projection embeds each
+    segment, so that a model reads one token per segment instead of one per
+    step (patterndecoder/ett_benchmark.py).
+    """
+
+    def __init__(self, d_model, segment_length, **kwargs):
+        super().__init__(**kwargs)
+        self.segment_length = int(segment_length)
+        self.projection = tf.keras.layers.Dense(
+            units=d_model, kernel_initializer=tf.keras.initializers.HeNormal()
+        )
+
+    def call(self, inputs):
+        """
+        Applies the segment embedding.
+
+        Args:
+            inputs (tf.Tensor): Input tensor of shape (batch_size, seq_len, input_features),
+                seq_len a multiple of segment_length.
+
+        Returns:
+            tf.Tensor: Embedded tensor of shape (batch_size, seq_len // segment_length, d_model).
+        """
+        return self.projection(segments(inputs, self.segment_length))
+
+
 class SinusoidalPositionalEncoding(tf.keras.layers.Layer):
     """
     Fixed sinusoidal positional encoding for transformer models.

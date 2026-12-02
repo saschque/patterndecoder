@@ -45,6 +45,7 @@ Example:
 import tensorflow as tf
 from patterndecoder.embedding import (
     DenseTokenEmbedding,
+    SegmentEmbedding,
     SinusoidalPositionalEncoding,
     TokenEmbedding,
 )
@@ -620,3 +621,14 @@ class TransformerLongBlock(TransformerBlock):
         memory = self.encoder(embedding, training=training)
         recent = embedding[:, -self.params["recent_days"] :]
         return self.ffn(self.decoder(recent, memory, training=training), training=training)
+
+
+class TransformerSegBlock(TransformerBlock):
+    """
+    Transformer with one token per segment of ``segment_length`` steps
+    (patterndecoder/ett_benchmark.py), the control of PatternDecoderSegBlock.
+    """
+
+    def build_token_embedding(self, params):
+        """Returns the segment embedding."""
+        return SegmentEmbedding(params["d_model"], params["segment_length"])

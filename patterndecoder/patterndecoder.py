@@ -21,7 +21,7 @@ learn patterns through self-attention without explicit encoder-decoder separatio
 import tensorflow as tf
 from patterndecoder.transformer import TransformerBlock, build_ffn
 from patterndecoder.autoformer import AutoDecoder, SeriesDecomp
-from patterndecoder.embedding import DenseTokenEmbedding
+from patterndecoder.embedding import DenseTokenEmbedding, SegmentEmbedding, segments
 from patterndecoder.attention import build_attention
 
 
@@ -582,3 +582,23 @@ class DecoderOnlyTransformerLongBlock(DecoderOnlyTransformer):
         embedding = self.embed(inputs, training=training)
         recent = embedding[:, -self.params["recent_days"] :]
         return self.ffn(self.decoder(recent, embedding, training=training), training=training)
+
+
+class PatternDecoderSegBlock(PatternDecoderBlock):
+    """
+    PatternDecoder with one token per segment of ``segment_length`` steps
+    (patterndecoder/ett_benchmark.py): the decoder reads the segment embeddings,
+    and the LSTM reads the segments, so that it takes one step per segment, as
+    the RNN of SegRNN, instead of one per time step.
+    """
+
+    def build_token_embedding(self, params):
+        """Returns the segment embedding."""
+        return SegmentEmbedding(params["d_model"], params["segment_length"])
+
+    def call(self, inputs, training=True):
+        """Runs the LSTM over the segments; decodes the segment tokens."""
+        embedding = self.embed(inputs, training=training)
+        cut = segments(inputs, self.params["segment_length"])
+        memory = self.layernorm1(self.lstm_encode(cut) + embedding)
+        return self.ffn(self.decoder(embedding, memory, training=training), training=training)

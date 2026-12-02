@@ -5,6 +5,9 @@ The price data are not part of the repository. On first use, get_stock_data()
 downloads the configured ticker for a fixed date range and caches it as a CSV
 file under ``data_path``. data_checksum() fingerprints the closing prices, so a
 run can tell whether it uses the same observations as the published results.
+The tickers ETTh1, ETTh2, ETTm1 and ETTm2 name the ETT benchmark data sets
+(Zhou et al. 2021), which get_ett_data() downloads from their GitHub
+repository instead (patterndecoder/ett_benchmark.py).
 """
 
 import hashlib
@@ -17,6 +20,9 @@ import yaml
 import yfinance as yf
 
 from patterndecoder.synthetic import is_synthetic, write_synthetic_data
+
+ETT_DATASETS = ("ETTh1", "ETTh2", "ETTm1", "ETTm2")
+ETT_URL = "https://raw.githubusercontent.com/zhouhaoyi/ETDataset/main/ETT-small/{}.csv"
 
 
 def data_checksum(dataframe, column="Close"):
@@ -66,6 +72,20 @@ def download_stock_data(params, path):
 
     path.parent.mkdir(parents=True, exist_ok=True)
     dataframe.to_csv(path, date_format="%Y-%m-%d")
+
+
+def get_ett_data(params, download=False):
+    """
+    Returns the ETT data set ``params["ticker"]`` with its date index, read from
+    ``<data_path><ticker>.<type>``; the file is first downloaded from the
+    GitHub repository of the data if it does not exist or ``download`` is True.
+    """
+    path = Path(f"{params['data_path']}{params['ticker']}.{params['type']}")
+    if download or not path.exists():
+        dataframe = pd.read_csv(ETT_URL.format(params["ticker"]))
+        path.parent.mkdir(parents=True, exist_ok=True)
+        dataframe.to_csv(path, index=False)
+    return pd.read_csv(path, parse_dates=["date"], index_col="date")
 
 
 def get_stock_data(params, download=False):
@@ -140,6 +160,13 @@ def main(config_path="config/config.yaml"):
     """Downloads the configured data if needed, checks them and reports whether they match."""
     with open(config_path, encoding="utf-8") as file:
         params = yaml.safe_load(file)
+    if params["ticker"] in ETT_DATASETS:
+        dataframe = get_ett_data(params)
+        print(
+            f"{params['ticker']}: {len(dataframe)} rows, {dataframe.index[0]} to "
+            f"{dataframe.index[-1]}, columns {', '.join(dataframe.columns)}"
+        )
+        return
     dataframe = get_stock_data(params)
     print(describe_returns(dataframe[params["columns"][0]]))
     if "Volume" in dataframe:

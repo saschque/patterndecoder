@@ -1,0 +1,3 @@
+name: TransformerSeg
+architecture: patterndecoder.transformer.TransformerSegBlock
+attention: patterndecoder.attention.MultiHeadAttention
