@@ -86,11 +86,11 @@ MONTHS = {"fit": 12, "val": 4, "test": 4}
 RIDGE_PENALTIES = (0.1, 1.0, 10.0, 100.0, 1000.0)
 WINS_NEEDED = 13
 SETTINGS = {
-    "n_layers_enc": 1,
-    "n_layers_dec": 1,
     "d_model": 64,
     "units": 256,
     "n_heads": 4,
+    "n_layers_enc": 1,
+    "n_layers_dec": 1,
     "dropout": 0.3,
     "learning_rate": 5.0e-4,
     "batch_size": 128,
@@ -181,18 +181,21 @@ def linear_forecasts(sets):
     input_mean, target_mean = inputs.mean(axis=0), targets.mean(axis=0)
     eigenvalues, eigenvectors = np.linalg.eigh((inputs - input_mean).T @ (inputs - input_mean))
     projected = eigenvectors.T @ ((inputs - input_mean).T @ (targets - target_mean))
-    best = None
-    for penalty in RIDGE_PENALTIES:
+
+    def forecasts(penalty):
         weights = eigenvectors @ (projected / (eigenvalues + penalty)[:, None])
-        forecasts = {
+        return {
             part: (relative(sets[part])[0] - input_mean) @ weights + target_mean
             + sets[part][0][:, -1:]
             for part in ("val", "test")
         }
-        error = float(np.mean((forecasts["val"] - sets["val"][1]) ** 2))
-        if best is None or error < best[0]:
-            best = (error, forecasts, penalty)
-    return best[1], best[2]
+
+    candidates = {penalty: forecasts(penalty) for penalty in RIDGE_PENALTIES}
+    best = min(
+        RIDGE_PENALTIES,
+        key=lambda penalty: float(np.mean((candidates[penalty]["val"] - sets["val"][1]) ** 2)),
+    )
+    return candidates[best], best
 
 
 def benchmark_forecasts(sets, data_set):
@@ -281,7 +284,8 @@ def run(seed, test_start, out_path, _width=None, config_path="config/config.yaml
     )
     data_set = params["ticker"]
     sets = sample_sets(standardized_series(params), data_set, horizon)
-    print("Windows:", ", ".join(f"{part} {len(sets[part][1])}" for part in sets), flush=True)
+    counts = ", ".join(f"{part} {len(sample[1])}" for part, sample in sets.items())
+    print(f"Windows: {counts}", flush=True)
     with tempfile.TemporaryDirectory() as workdir:
         forecasts = chain(
             benchmark_forecasts(sets, data_set).items(), trained_forecasts(params, sets, workdir)
@@ -311,19 +315,19 @@ def paired_test(losses, task, models):
     return result["mean"], one_sided(result)
 
 
+def lowest_validation(table, names):
+    """The model of ``names`` in the table (indexed by model) with the lowest validation MSE."""
+    present = [name for name in names if name in table.index]
+    return min(present, key=lambda name: table.at[name, "val_mse"])
+
+
 def task_rows(results, losses):
     """For each task: the models chosen on validation and the tests of H1 and H2."""
     rows = []
     for task, table in results.groupby(["data_set", "horizon"]):
         table = table.set_index("model")
-        chosen = min(
-            (name for name in PATTERN_DECODERS if name in table.index),
-            key=lambda name: table.at[name, "val_mse"],
-        )
-        other = min(
-            (name for name in OTHERS if name in table.index),
-            key=lambda name: table.at[name, "val_mse"],
-        )
+        chosen = lowest_validation(table, PATTERN_DECODERS)
+        other = lowest_validation(table, OTHERS)
         row = {"data_set": task[0], "horizon": task[1], "pattern_decoder": chosen, "other": other}
         for label, reference in (("h1", other), ("h2", LINEAR)):
             difference, p_value = paired_test(losses, task, (chosen, reference))
