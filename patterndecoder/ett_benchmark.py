@@ -53,6 +53,16 @@ Transformers anywhere, it should be here. The design was fixed before any run:
   many lags as steps), MAE, the PatternDecoder against the Transformer with the
   same tokens, and segments against single steps.
 
+Implementation note, added after the first runs: at 336 steps the
+auto-correlation of Autoformer aggregates 67 shifted copies of its values, and
+with forecasts in batches of 512 the jobs ran out of memory in about 15 of the
+80 runs. From then on, forecasts are computed in batches of the training size
+(128) and the memory is freed between the models; the design is unchanged.
+The jobs that failed were run again, and the summary takes, for each data set,
+horizon and seed, the most complete result file of the runs (the first of
+equally complete ones: those of the first runs, ``extra_runs`` of the
+workflow).
+
 The study runs in the workflow "Walk-forward evaluation" with the overrides
 ``{"study": "ett_benchmark"}``, the ticker ETTh1, ETTh2, ETTm1 or ETTm2, the
 seeds ``[1, 2, 3, 4, 5]`` and the horizons as the windows input
@@ -63,6 +73,7 @@ Usage:
     python -m patterndecoder.ett_benchmark summarize run*.csv --out summary.csv
 """
 
+import gc
 import math
 import tempfile
 from itertools import chain
@@ -231,10 +242,13 @@ def trained_forecasts(params, sets, workdir):
         settings = load_config(config_path)
         fit_batches = batches(sets["fit"], batch, seed=int(settings["seed"]))
         _, model = fit_model(model, fit_batches, batches(sets["val"], batch), settings)
-        yield load_config(model_yaml)["name"], {
-            part: model.predict(batches(sets[part], 4 * batch), verbose=0)
-            for part in ("val", "test")
+        forecasts = {
+            part: model.predict(batches(sets[part], batch), verbose=0) for part in ("val", "test")
         }
+        del model, fit_batches
+        tf.keras.backend.clear_session()
+        gc.collect()
+        yield load_config(model_yaml)["name"], forecasts
 
 
 def loss_table(name, forecasts, sets, run_id):
@@ -291,6 +305,23 @@ def run(seed, test_start, out_path, _width=None, config_path="config/config.yaml
             benchmark_forecasts(sets, data_set).items(), trained_forecasts(params, sets, workdir)
         )
         write_losses(out_path, forecasts, sets, (data_set, horizon, seed))
+
+
+def complete_runs(paths):
+    """
+    The losses of the runs: for each data set, horizon and seed those of the
+    result file with the most models, the first of equally complete files
+    (a job that ran again replaces one that was aborted).
+    """
+    chosen = {}
+    for path in paths:
+        table = pd.read_csv(path)
+        if table.empty:
+            continue
+        key = tuple(table.loc[0, ["data_set", "horizon", "seed"]])
+        if key not in chosen or table["model"].nunique() > chosen[key]["model"].nunique():
+            chosen[key] = table
+    return pd.concat(chosen.values(), ignore_index=True)
 
 
 def model_results(frame):
@@ -374,7 +405,7 @@ def mse_table(results):
 
 def summarize(paths, out_path=None):
     """Pools the runs: MSE and MAE per task and model, the tests of H1 and H2, the pairs."""
-    frame = pd.concat([pd.read_csv(path) for path in paths], ignore_index=True)
+    frame = complete_runs(paths)
     results = model_results(frame)
     losses = frame.groupby(["data_set", "horizon", "model", "window"])["mse"].mean()
     tasks = task_rows(results, losses)

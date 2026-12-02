@@ -29,9 +29,14 @@ on:
         description: "Start of each test window as a share of the data (JSON list; width 0.1)"
         required: true
         default: "[0.5, 0.6, 0.7, 0.8, 0.9]"
+      extra_runs:
+        description: "Earlier runs whose forecasts the summary includes as well (JSON list of run IDs)"
+        required: false
+        default: "[]"
 
 permissions:
   contents: read
+  actions: read
 
 env:
   TICKER: ${{ inputs.ticker }}
@@ -152,6 +157,22 @@ jobs:
           pattern: wf-*
           path: wf-results
           merge-multiple: true
+
+      - name: Download forecasts of earlier runs
+        if: inputs.extra_runs != '[]'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXTRA_RUNS: ${{ inputs.extra_runs }}
+        run: |
+          mkdir -p wf-results
+          for id in $(jq -r '.[]' <<< "$EXTRA_RUNS"); do
+            [[ "$id" =~ ^[0-9]+$ ]] || { echo "invalid run ID: $id"; exit 1; }
+            gh run download "$id" --repo "$GITHUB_REPOSITORY" --pattern 'wf-*' --dir "wf-extra/$id"
+            for file in "wf-extra/$id"/*/*.csv; do
+              cp "$file" "wf-results/r${id}_$(basename "$file")"
+            done
+          done
+          ls wf-results | head -100
 
       - name: Summarize
         run: |

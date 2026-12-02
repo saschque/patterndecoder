@@ -70,6 +70,26 @@ def test_benchmarks_on_a_daily_cycle(tmp_path):
     assert mse["Linear"] < mse["SeasonalNaive"] < mse["LastValue"]
 
 
+def test_complete_runs_take_the_most_complete_file(tmp_path):
+    """A complete file replaces an aborted one; of equally complete files the first stays."""
+    def write(name, models, value):
+        rows = [
+            {"data_set": "ETTh1", "horizon": 96, "model": model, "seed": 1, "window": 0,
+             "mse": value, "mae": value, "val_mse": value}
+            for model in models
+        ]
+        pd.DataFrame(rows, columns=ett_benchmark.FIELDS).to_csv(tmp_path / name, index=False)
+        return str(tmp_path / name)
+
+    aborted = write("r1_s1_w96.csv", ["Linear", "PatternDecoder"], 1.0)
+    complete = write("s1_w96.csv", ["Linear", "PatternDecoder", "Autoformer"], 2.0)
+    again = write("s1_w96_again.csv", ["Linear", "PatternDecoder", "Autoformer"], 3.0)
+    empty = write("s2_w96.csv", [], 0.0)
+    frame = ett_benchmark.complete_runs([aborted, complete, again, empty])
+    assert set(frame["model"]) == {"Linear", "PatternDecoder", "Autoformer"}
+    assert (frame["mse"] == 2.0).all()
+
+
 def test_segments_keep_the_order_of_the_steps():
     """Segment k holds the steps k * length to (k + 1) * length - 1."""
     inputs = tf.reshape(tf.range(2 * 48 * 1, dtype=tf.float32), (2, 48, 1))
