@@ -61,7 +61,8 @@ with forecasts in batches of 512 the jobs ran out of memory in about 15 of the
 The jobs that failed were run again, and the summary takes, for each data set,
 horizon and seed, the most complete result file of the runs (the first of
 equally complete ones: those of the first runs, ``extra_runs`` of the
-workflow).
+workflow). A run with the horizon 0 trains nothing; with ``extra_runs`` it
+only summarizes earlier runs.
 
 The study runs in the workflow "Walk-forward evaluation" with the overrides
 ``{"study": "ett_benchmark"}``, the ticker ETTh1, ETTh2, ETTm1 or ETTm2, the
@@ -290,8 +291,11 @@ def run(seed, test_start, out_path, _width=None, config_path="config/config.yaml
     (the ``test_start`` argument of the walk-forward command line); writes the
     test losses per window.
     """
-    params = load_config(config_path)
     horizon = int(test_start)
+    if horizon == 0:
+        pd.DataFrame(columns=FIELDS).to_csv(out_path, index=False)
+        return
+    params = load_config(config_path)
     params.update(
         SETTINGS, training=True, verbose=False, seed=seed, model_overrides=False,
         forecast_horizon=horizon,

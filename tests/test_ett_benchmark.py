@@ -90,6 +90,13 @@ def test_complete_runs_take_the_most_complete_file(tmp_path):
     assert (frame["mse"] == 2.0).all()
 
 
+def test_a_run_with_horizon_zero_only_writes_the_header(tmp_path):
+    """Horizon 0 trains nothing, so that a run can just summarize earlier runs."""
+    path = tmp_path / "s0_w0.csv"
+    ett_benchmark.run(0, 0, str(path))
+    assert pd.read_csv(path).empty and list(pd.read_csv(path).columns) == ett_benchmark.FIELDS
+
+
 def test_segments_keep_the_order_of_the_steps():
     """Segment k holds the steps k * length to (k + 1) * length - 1."""
     inputs = tf.reshape(tf.range(2 * 48 * 1, dtype=tf.float32), (2, 48, 1))
