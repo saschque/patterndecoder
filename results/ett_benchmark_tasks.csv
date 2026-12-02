@@ -1,0 +1,17 @@
+data_set,horizon,pattern_decoder,other,h1_mse,h1_win,h1_difference,h1_p,h2_mse,h2_win,h2_difference,h2_p,pattern_decoder_mse
+ETTh1,96,PatternDecoderSeg,DecoderOnlyTransformer,0.057832,True,-0.003316,0.048,0.052815,False,0.001701,0.766,0.054516
+ETTh1,192,PatternDecoderSeg,Transformer,0.069829,True,-0.001445,0.357,0.06864,True,-0.000256,0.474,0.068384
+ETTh1,336,PatternDecoderSeg,DecoderOnlyTransformer,0.073801,False,0.00236,0.798,0.08024,True,-0.004079,0.243,0.076161
+ETTh1,720,PatternDecoder,DecoderOnlyTransformer,0.083245,False,0.001944,0.636,0.079463,False,0.005726,0.833,0.08519
+ETTh2,96,PatternDecoderSeg,TransformerSeg,0.132447,False,9e-06,0.505,0.129529,False,0.002928,0.822,0.132457
+ETTh2,192,PatternDecoderSeg,TransformerSeg,0.166661,True,-0.00376,0.005,0.169375,True,-0.006475,0.076,0.1629
+ETTh2,336,PatternDecoderSeg,TransformerSeg,0.183261,True,-0.002307,0.307,0.194751,True,-0.013797,0.031,0.180953
+ETTh2,720,PatternDecoderSeg,TransformerSeg,0.233589,True,-0.002153,0.383,0.223992,False,0.007444,0.914,0.231436
+ETTm1,96,PatternDecoderSeg,TransformerSeg,0.029067,False,0.000149,0.692,0.02587,False,0.003346,1.0,0.029216
+ETTm1,192,PatternDecoderSeg,TransformerSeg,0.042606,False,0.000424,0.719,0.038406,False,0.004625,1.0,0.043031
+ETTm1,336,PatternDecoderSeg,Transformer,0.055452,True,-8e-06,0.498,0.051324,False,0.004119,0.998,0.055443
+ETTm1,720,PatternDecoderSeg,TransformerSeg,0.076268,True,-0.001304,0.112,0.07193,False,0.003034,0.928,0.074964
+ETTm2,96,PatternDecoderSeg,TransformerSeg,0.082021,False,0.003463,0.935,0.0625,False,0.022985,1.0,0.085485
+ETTm2,192,PatternDecoderSeg,TransformerSeg,0.119291,False,0.000185,0.519,0.089772,False,0.029704,1.0,0.119476
+ETTm2,336,PatternDecoderSeg,TransformerSeg,0.154972,True,-0.008766,0.061,0.116071,False,0.030135,1.0,0.146206
+ETTm2,720,PatternDecoderSeg,TransformerSeg,0.214317,True,-0.015029,0.09,0.169704,False,0.029583,0.988,0.199288
