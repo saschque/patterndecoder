@@ -247,7 +247,7 @@ def trained_forecasts(params, sets, workdir):
             part: model.predict(batches(sets[part], batch), verbose=0) for part in ("val", "test")
         }
         del model, fit_batches
-        tf.keras.backend.clear_session()
+        tf.keras.backend.clear_session()  # pylint: disable=no-member
         gc.collect()
         yield load_config(model_yaml)["name"], forecasts
 
