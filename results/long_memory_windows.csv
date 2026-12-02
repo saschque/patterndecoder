@@ -1,0 +1,141 @@
+data_set,test_start,model,mae,days,samples
+synthetic event panel,0.5,Oracle,0.158227,131,5240
+synthetic event panel,0.5,HARXLong,0.177168,131,5240
+synthetic event panel,0.5,TransformerLong,0.178207,131,5240
+synthetic event panel,0.5,HARX,0.178947,131,5240
+synthetic event panel,0.5,DecoderOnlyTransformerLong,0.179498,131,5240
+synthetic event panel,0.5,PatternDecoderLong,0.180171,131,5240
+synthetic event panel,0.5,Transformer,0.18083,131,5240
+synthetic event panel,0.5,PatternDecoder,0.182089,131,5240
+synthetic event panel,0.5,DecoderOnlyTransformer,0.182679,131,5240
+synthetic event panel,0.5,Persistence,0.183692,131,5240
+synthetic event panel,0.6,Oracle,0.157544,130,5200
+synthetic event panel,0.6,HARXLong,0.176948,130,5200
+synthetic event panel,0.6,DecoderOnlyTransformerLong,0.17764,130,5200
+synthetic event panel,0.6,TransformerLong,0.177705,130,5200
+synthetic event panel,0.6,PatternDecoderLong,0.177961,130,5200
+synthetic event panel,0.6,Transformer,0.178756,130,5200
+synthetic event panel,0.6,HARX,0.178943,130,5200
+synthetic event panel,0.6,DecoderOnlyTransformer,0.179847,130,5200
+synthetic event panel,0.6,Persistence,0.182512,130,5200
+synthetic event panel,0.6,PatternDecoder,0.182774,130,5200
+synthetic event panel,0.7,Oracle,0.158406,131,5240
+synthetic event panel,0.7,HARXLong,0.178931,131,5240
+synthetic event panel,0.7,PatternDecoderLong,0.178946,131,5240
+synthetic event panel,0.7,DecoderOnlyTransformerLong,0.179658,131,5240
+synthetic event panel,0.7,TransformerLong,0.18019,131,5240
+synthetic event panel,0.7,HARX,0.181041,131,5240
+synthetic event panel,0.7,DecoderOnlyTransformer,0.181168,131,5240
+synthetic event panel,0.7,Transformer,0.181432,131,5240
+synthetic event panel,0.7,PatternDecoder,0.181526,131,5240
+synthetic event panel,0.7,Persistence,0.185263,131,5240
+synthetic event panel,0.8,Oracle,0.159507,130,5200
+synthetic event panel,0.8,HARXLong,0.178265,130,5200
+synthetic event panel,0.8,PatternDecoderLong,0.178999,130,5200
+synthetic event panel,0.8,DecoderOnlyTransformerLong,0.179021,130,5200
+synthetic event panel,0.8,TransformerLong,0.179558,130,5200
+synthetic event panel,0.8,HARX,0.180409,130,5200
+synthetic event panel,0.8,Transformer,0.180416,130,5200
+synthetic event panel,0.8,PatternDecoder,0.180455,130,5200
+synthetic event panel,0.8,DecoderOnlyTransformer,0.181609,130,5200
+synthetic event panel,0.8,Persistence,0.18396,130,5200
+synthetic event panel,0.9,Oracle,0.161725,131,5240
+synthetic event panel,0.9,HARXLong,0.180855,131,5240
+synthetic event panel,0.9,PatternDecoderLong,0.181019,131,5240
+synthetic event panel,0.9,TransformerLong,0.181045,131,5240
+synthetic event panel,0.9,DecoderOnlyTransformerLong,0.181451,131,5240
+synthetic event panel,0.9,PatternDecoder,0.182325,131,5240
+synthetic event panel,0.9,HARX,0.18253,131,5240
+synthetic event panel,0.9,Transformer,0.182553,131,5240
+synthetic event panel,0.9,DecoderOnlyTransformer,0.183975,131,5240
+synthetic event panel,0.9,Persistence,0.187015,131,5240
+SDAX panel,0.5,HARXLong,0.47207,128,7924
+SDAX panel,0.5,HARX,0.47456,128,7924
+SDAX panel,0.5,DecoderOnlyTransformerLong,0.477661,128,7924
+SDAX panel,0.5,PatternDecoderLong,0.478302,128,7924
+SDAX panel,0.5,PatternDecoder,0.478839,128,7924
+SDAX panel,0.5,TransformerLong,0.478871,128,7924
+SDAX panel,0.5,Transformer,0.480804,128,7924
+SDAX panel,0.5,DecoderOnlyTransformer,0.481417,128,7924
+SDAX panel,0.5,Persistence,0.587998,128,7924
+SDAX panel,0.6,HARXLong,0.475063,127,7862
+SDAX panel,0.6,HARX,0.47777,127,7862
+SDAX panel,0.6,PatternDecoderLong,0.481051,127,7862
+SDAX panel,0.6,TransformerLong,0.481233,127,7862
+SDAX panel,0.6,PatternDecoder,0.481413,127,7862
+SDAX panel,0.6,DecoderOnlyTransformerLong,0.483126,127,7862
+SDAX panel,0.6,DecoderOnlyTransformer,0.48436,127,7862
+SDAX panel,0.6,Transformer,0.486532,127,7862
+SDAX panel,0.6,Persistence,0.591783,127,7862
+SDAX panel,0.7,TransformerLong,0.493059,128,8015
+SDAX panel,0.7,HARXLong,0.493617,128,8015
+SDAX panel,0.7,PatternDecoderLong,0.495448,128,8015
+SDAX panel,0.7,DecoderOnlyTransformerLong,0.495596,128,8015
+SDAX panel,0.7,HARX,0.495821,128,8015
+SDAX panel,0.7,Transformer,0.497845,128,8015
+SDAX panel,0.7,DecoderOnlyTransformer,0.49816,128,8015
+SDAX panel,0.7,PatternDecoder,0.500743,128,8015
+SDAX panel,0.7,Persistence,0.601858,128,8015
+SDAX panel,0.8,TransformerLong,0.497685,127,7965
+SDAX panel,0.8,PatternDecoderLong,0.497753,127,7965
+SDAX panel,0.8,HARXLong,0.498307,127,7965
+SDAX panel,0.8,DecoderOnlyTransformerLong,0.499052,127,7965
+SDAX panel,0.8,PatternDecoder,0.499274,127,7965
+SDAX panel,0.8,HARX,0.500103,127,7965
+SDAX panel,0.8,DecoderOnlyTransformer,0.500608,127,7965
+SDAX panel,0.8,Transformer,0.501622,127,7965
+SDAX panel,0.8,Persistence,0.605985,127,7965
+SDAX panel,0.9,HARXLong,0.495209,128,8015
+SDAX panel,0.9,PatternDecoderLong,0.496965,128,8015
+SDAX panel,0.9,TransformerLong,0.497041,128,8015
+SDAX panel,0.9,HARX,0.498547,128,8015
+SDAX panel,0.9,DecoderOnlyTransformerLong,0.499453,128,8015
+SDAX panel,0.9,PatternDecoder,0.500783,128,8015
+SDAX panel,0.9,Transformer,0.501458,128,8015
+SDAX panel,0.9,DecoderOnlyTransformer,0.503265,128,8015
+SDAX panel,0.9,Persistence,0.618135,128,8015
+FTSE 250 panel,0.5,PatternDecoder,0.444554,126,25504
+FTSE 250 panel,0.5,DecoderOnlyTransformerLong,0.445222,126,25504
+FTSE 250 panel,0.5,PatternDecoderLong,0.445945,126,25504
+FTSE 250 panel,0.5,HARXLong,0.44756,126,25504
+FTSE 250 panel,0.5,TransformerLong,0.447766,126,25504
+FTSE 250 panel,0.5,DecoderOnlyTransformer,0.448076,126,25504
+FTSE 250 panel,0.5,Transformer,0.449967,126,25504
+FTSE 250 panel,0.5,HARX,0.451378,126,25504
+FTSE 250 panel,0.5,Persistence,0.562316,126,25504
+FTSE 250 panel,0.6,PatternDecoderLong,0.420371,126,25576
+FTSE 250 panel,0.6,HARXLong,0.421738,126,25576
+FTSE 250 panel,0.6,DecoderOnlyTransformerLong,0.421902,126,25576
+FTSE 250 panel,0.6,TransformerLong,0.422178,126,25576
+FTSE 250 panel,0.6,DecoderOnlyTransformer,0.422461,126,25576
+FTSE 250 panel,0.6,PatternDecoder,0.424721,126,25576
+FTSE 250 panel,0.6,Transformer,0.424876,126,25576
+FTSE 250 panel,0.6,HARX,0.425216,126,25576
+FTSE 250 panel,0.6,Persistence,0.537925,126,25576
+FTSE 250 panel,0.7,HARXLong,0.446666,126,25578
+FTSE 250 panel,0.7,PatternDecoderLong,0.448022,126,25578
+FTSE 250 panel,0.7,DecoderOnlyTransformerLong,0.449975,126,25578
+FTSE 250 panel,0.7,TransformerLong,0.450474,126,25578
+FTSE 250 panel,0.7,PatternDecoder,0.450979,126,25578
+FTSE 250 panel,0.7,DecoderOnlyTransformer,0.451601,126,25578
+FTSE 250 panel,0.7,HARX,0.451667,126,25578
+FTSE 250 panel,0.7,Transformer,0.453559,126,25578
+FTSE 250 panel,0.7,Persistence,0.547496,126,25578
+FTSE 250 panel,0.8,HARXLong,0.429855,126,25577
+FTSE 250 panel,0.8,DecoderOnlyTransformerLong,0.432243,126,25577
+FTSE 250 panel,0.8,TransformerLong,0.4325,126,25577
+FTSE 250 panel,0.8,DecoderOnlyTransformer,0.433173,126,25577
+FTSE 250 panel,0.8,PatternDecoderLong,0.433423,126,25577
+FTSE 250 panel,0.8,HARX,0.434001,126,25577
+FTSE 250 panel,0.8,Transformer,0.434128,126,25577
+FTSE 250 panel,0.8,PatternDecoder,0.434723,126,25577
+FTSE 250 panel,0.8,Persistence,0.540775,126,25577
+FTSE 250 panel,0.9,PatternDecoderLong,0.446789,127,25781
+FTSE 250 panel,0.9,HARXLong,0.447274,127,25781
+FTSE 250 panel,0.9,DecoderOnlyTransformerLong,0.447833,127,25781
+FTSE 250 panel,0.9,TransformerLong,0.448608,127,25781
+FTSE 250 panel,0.9,DecoderOnlyTransformer,0.451844,127,25781
+FTSE 250 panel,0.9,Transformer,0.451962,127,25781
+FTSE 250 panel,0.9,PatternDecoder,0.45231,127,25781
+FTSE 250 panel,0.9,HARX,0.452594,127,25781
+FTSE 250 panel,0.9,Persistence,0.554338,127,25781

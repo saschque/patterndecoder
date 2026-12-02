@@ -1,0 +1,29 @@
+data_set,model,mae,vs_HARX_%,p_vs_HARX,windows_better_than_HARX,mae_spike_days,mae_other_days,val_mae,oracle_share_%
+synthetic event panel,Oracle,0.159083,-11.8,0.0,5,0.208496,0.156166,0.158686,100.0
+synthetic event panel,HARXLong,0.178436,-1.08,0.0,5,0.437084,0.163167,0.177936,9.1
+synthetic event panel,TransformerLong,0.179343,-0.57,0.002,5,0.437677,0.164093,0.179319,4.8
+synthetic event panel,PatternDecoderLong,0.179422,-0.53,0.007,4,0.435621,0.164298,0.179517,4.5
+synthetic event panel,DecoderOnlyTransformerLong,0.179457,-0.51,0.004,4,0.435421,0.164347,0.17955,4.3
+synthetic event panel,HARX,0.180376,0.0,,0,0.44219,0.16492,0.179897,0.0
+synthetic event panel,Transformer,0.180801,0.24,0.151,1,0.439609,0.165523,0.180589,-2.0
+synthetic event panel,PatternDecoder,0.181835,0.81,0.0,1,0.443003,0.166417,0.181362,-6.9
+synthetic event panel,DecoderOnlyTransformer,0.181859,0.82,0.0,0,0.43617,0.166846,0.181068,-7.0
+synthetic event panel,Persistence,0.184492,2.28,0.0,0,0.414176,0.170933,0.183951,-19.3
+SDAX panel,HARXLong,0.486918,-0.51,0.0,5,1.058108,0.395644,0.476595,
+SDAX panel,HARX,0.489425,0.0,,0,1.058627,0.398469,0.478608,
+SDAX panel,TransformerLong,0.489624,0.04,0.817,3,1.056162,0.399094,0.482189,
+SDAX panel,PatternDecoderLong,0.489954,0.11,0.557,3,1.061174,0.398676,0.482039,
+SDAX panel,DecoderOnlyTransformerLong,0.491028,0.33,0.06,2,1.065746,0.39919,0.483405,
+SDAX panel,PatternDecoder,0.492274,0.58,0.003,1,1.067811,0.400305,0.484212,
+SDAX panel,DecoderOnlyTransformer,0.493616,0.86,0.0,0,1.0685,0.401752,0.484832,
+SDAX panel,Transformer,0.493699,0.87,0.0,0,1.06652,0.402165,0.484696,
+SDAX panel,Persistence,0.601212,22.84,0.0,0,1.021823,0.534,0.586356,
+FTSE 250 panel,HARXLong,0.438628,-0.98,0.0,5,1.056651,0.35066,0.436593,
+FTSE 250 panel,PatternDecoderLong,0.438919,-0.92,0.009,5,1.074118,0.348506,0.43838,
+FTSE 250 panel,DecoderOnlyTransformerLong,0.439445,-0.8,0.025,5,1.066767,0.350154,0.438518,
+FTSE 250 panel,TransformerLong,0.440314,-0.6,0.066,5,1.082523,0.348904,0.439786,
+FTSE 250 panel,DecoderOnlyTransformer,0.441444,-0.35,0.323,5,1.077144,0.35096,0.441072,
+FTSE 250 panel,PatternDecoder,0.441473,-0.34,0.328,4,1.085431,0.349814,0.440904,
+FTSE 250 panel,Transformer,0.442909,-0.02,0.961,3,1.085618,0.351428,0.442024,
+FTSE 250 panel,HARX,0.442982,0.0,,0,1.067869,0.354038,0.440361,
+FTSE 250 panel,Persistence,0.548572,23.84,0.0,0,0.976937,0.487599,0.547504,
