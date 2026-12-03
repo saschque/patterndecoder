@@ -129,7 +129,7 @@ def sample_sets(values, horizon):
     """Windows of the training, validation and test parts, as in Autoformer's data loader."""
     ends = borders(len(values))
     starts = {"fit": LOOKBACK, "val": ends["fit"], "test": ends["val"]}
-    return {part: windows(values, starts[part], ends[part], horizon) for part in ends}
+    return {part: windows(values, starts[part], end, horizon) for part, end in ends.items()}
 
 
 def standardized(values):

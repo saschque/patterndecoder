@@ -7,7 +7,6 @@ Run from the repository root with: python -m pytest tests
 
 import numpy as np
 import pandas as pd
-import pytest
 import tensorflow as tf
 from scipy.stats import binom
 
@@ -100,8 +99,7 @@ def test_segrnn_needs_a_horizon_of_whole_segments():
     tf.keras.backend.clear_session()
     inputs = np.random.default_rng(3).normal(size=(2, 336, 1)).astype("float32")
     assert load_model(segrnn_params(), SEGRNN)(inputs).shape == (2, 96)
-    with pytest.raises(ValueError):
-        load_model(segrnn_params(forecast_horizon=30), SEGRNN)
+    np.testing.assert_raises(ValueError, load_model, segrnn_params(forecast_horizon=30), SEGRNN)
 
 
 def test_design_models_settings_and_threshold():

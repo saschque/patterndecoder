@@ -1,4 +1,5 @@
-# pylint: disable=no-member
+# pylint: disable=no-member, too-many-ancestors
+# pylint: disable=too-many-instance-attributes, too-few-public-methods
 """
 SegRNN (Lin et al. 2023, "SegRNN: Segment Recurrent Neural Network for
 Long-Term Time Series Forecasting"): a GRU that reads segments of the window
@@ -13,7 +14,7 @@ from patterndecoder.embedding import segments
 from patterndecoder.transformer import TransformerBlock
 
 
-class SegRNNBlock(tf.keras.Model):  # pylint: disable=too-many-ancestors
+class SegRNNBlock(tf.keras.Model):
     """
     SegRNN with parallel multi-step forecasting, the variant of the paper.
 
