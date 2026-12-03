@@ -143,8 +143,11 @@ FIELDS = ["data_set", "horizon", "model", "seed", "window", "mse", "mae", "val_m
 
 
 def steps_per_day(data_set):
-    """24 for the hourly data sets (ETTh), 96 for those every 15 minutes (ETTm)."""
-    return 24 if data_set[3] == "h" else 96
+    """
+    96 for the data sets every 15 minutes (ETTm), 24 for the hourly ones (ETTh,
+    and Electricity and Traffic of patterndecoder/segment_confirmation.py).
+    """
+    return 96 if data_set.startswith("ETTm") else 24
 
 
 def borders(data_set):
@@ -235,10 +238,13 @@ def batches(sample, batch, seed=None):
     return data.batch(batch).prefetch(tf.data.AUTOTUNE)
 
 
-def trained_forecasts(params, sets, workdir):
-    """Yields the name and the validation and test forecasts of each model of MODELS."""
+def trained_forecasts(params, sets, workdir, models=None):
+    """
+    Yields the name and the validation and test forecasts of each model of
+    ``models`` (model YAML files; by default MODELS).
+    """
     batch = int(params["batch_size"])
-    for model_yaml in MODELS:
+    for model_yaml in models or MODELS:
         model, config_path = build_model(params, model_yaml, workdir)
         settings = load_config(config_path)
         fit_batches = batches(sets["fit"], batch, seed=int(settings["seed"]))
@@ -311,11 +317,17 @@ def run(seed, test_start, out_path, _width=None, config_path="config/config.yaml
         write_losses(out_path, forecasts, sets, (data_set, horizon, seed))
 
 
-def complete_runs(paths):
+def model_count(table):
+    """The number of models in a result file."""
+    return table["model"].nunique()
+
+
+def complete_runs(paths, size=model_count):
     """
     The losses of the runs: for each data set, horizon and seed those of the
-    result file with the most models, the first of equally complete files
-    (a job that ran again replaces one that was aborted).
+    result file with the most models (by default; the largest ``size`` of the
+    table), the first of equally complete files (a job that ran again replaces
+    one that was aborted).
     """
     chosen = {}
     for path in paths:
@@ -323,7 +335,7 @@ def complete_runs(paths):
         if table.empty:
             continue
         key = tuple(table.loc[0, ["data_set", "horizon", "seed"]])
-        if key not in chosen or table["model"].nunique() > chosen[key]["model"].nunique():
+        if key not in chosen or size(table) > size(chosen[key]):
             chosen[key] = table
     return pd.concat(chosen.values(), ignore_index=True)
 

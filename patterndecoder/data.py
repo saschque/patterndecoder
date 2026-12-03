@@ -7,10 +7,14 @@ file under ``data_path``. data_checksum() fingerprints the closing prices, so a
 run can tell whether it uses the same observations as the published results.
 The tickers ETTh1, ETTh2, ETTm1 and ETTm2 name the ETT benchmark data sets
 (Zhou et al. 2021), which get_ett_data() downloads from their GitHub
-repository instead (patterndecoder/ett_benchmark.py).
+repository instead (patterndecoder/ett_benchmark.py). The tickers Electricity and
+Traffic name the hourly data sets of Lai et al. (2018), which get_ltsf_data()
+downloads from the repository of that paper
+(patterndecoder/segment_confirmation.py).
 """
 
 import hashlib
+import urllib.request
 import warnings
 from pathlib import Path
 
@@ -23,6 +27,11 @@ from patterndecoder.synthetic import is_synthetic, write_synthetic_data
 
 ETT_DATASETS = ("ETTh1", "ETTh2", "ETTm1", "ETTm2")
 ETT_URL = "https://raw.githubusercontent.com/zhouhaoyi/ETDataset/main/ETT-small/{}.csv"
+LTSF_DATASETS = {
+    "Electricity": "electricity/electricity.txt.gz",
+    "Traffic": "traffic/traffic.txt.gz",
+}
+LTSF_URL = "https://raw.githubusercontent.com/laiguokun/multivariate-time-series-data/master/{}"
 
 
 def data_checksum(dataframe, column="Close"):
@@ -86,6 +95,20 @@ def get_ett_data(params, download=False):
         path.parent.mkdir(parents=True, exist_ok=True)
         dataframe.to_csv(path, index=False)
     return pd.read_csv(path, parse_dates=["date"], index_col="date")
+
+
+def get_ltsf_data(params, download=False):
+    """
+    Returns the data set ``params["ticker"]`` of LTSF_DATASETS, one column per
+    series and one row per hour, read from ``<data_path><ticker>.txt.gz``; the
+    file (comma-separated values without a header) is first downloaded from the
+    GitHub repository of the data if it does not exist or ``download`` is True.
+    """
+    path = Path(f"{params['data_path']}{params['ticker']}.txt.gz")
+    if download or not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        urllib.request.urlretrieve(LTSF_URL.format(LTSF_DATASETS[params["ticker"]]), path)
+    return pd.read_csv(path, header=None)
 
 
 def get_stock_data(params, download=False):
@@ -166,6 +189,10 @@ def main(config_path="config/config.yaml"):
             f"{params['ticker']}: {len(dataframe)} rows, {dataframe.index[0]} to "
             f"{dataframe.index[-1]}, columns {', '.join(dataframe.columns)}"
         )
+        return
+    if params["ticker"] in LTSF_DATASETS:
+        dataframe = get_ltsf_data(params)
+        print(f"{params['ticker']}: {dataframe.shape[0]} hours, {dataframe.shape[1]} series")
         return
     dataframe = get_stock_data(params)
     print(describe_returns(dataframe[params["columns"][0]]))

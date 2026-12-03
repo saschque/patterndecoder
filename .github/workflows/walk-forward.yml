@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       ticker:
-        description: "Yahoo Finance ticker (^GDAXI: DAX, ^GSPC: S&P 500), SYNTH-AR, SYNTH-MOTIF, SYNTH-CYCLE, or a panel: DAX-PANEL, SDAX-PANEL, FTSE250-PANEL, SYNTH-PANEL, SYNTH-EVENT-PANEL; or an ETT data set: ETTh1, ETTh2, ETTm1, ETTm2"
+        description: "Yahoo Finance ticker (^GDAXI: DAX, ^GSPC: S&P 500), SYNTH-AR, SYNTH-MOTIF, SYNTH-CYCLE, or a panel: DAX-PANEL, SDAX-PANEL, FTSE250-PANEL, SYNTH-PANEL, SYNTH-EVENT-PANEL; or an ETT data set: ETTh1, ETTh2, ETTm1, ETTm2; or Electricity, Traffic (segment confirmation)"
         required: true
         default: "^GDAXI"
       overrides:
