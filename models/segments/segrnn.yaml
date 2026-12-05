@@ -1,0 +1,3 @@
+name: SegRNN
+architecture: patterndecoder.segrnn.SegRNNBlock
+attention: patterndecoder.attention.MultiHeadAttention

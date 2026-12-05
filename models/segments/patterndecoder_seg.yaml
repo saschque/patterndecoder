@@ -1,0 +1,3 @@
+name: PatternDecoderSeg
+architecture: patterndecoder.patterndecoder.PatternDecoderSegBlock
+attention: patterndecoder.attention.MultiHeadAttention

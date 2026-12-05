@@ -5,15 +5,24 @@ The price data are not part of the repository. On first use, get_stock_data()
 downloads the configured ticker for a fixed date range and caches it as a CSV
 file under ``data_path``. data_checksum() fingerprints the closing prices, so a
 run can tell whether it uses the same observations as the published results.
+get_ltsf_data() downloads the hourly data sets Electricity and Traffic of Lai et
+al. (2018) from the repository of that paper (patterndecoder/segment_confirmation.py).
 """
 
 import hashlib
+import urllib.request
 import warnings
 from pathlib import Path
 
 import pandas as pd
 import yaml
 import yfinance as yf
+
+LTSF_DATASETS = {
+    "Electricity": "electricity/electricity.txt.gz",
+    "Traffic": "traffic/traffic.txt.gz",
+}
+LTSF_URL = "https://raw.githubusercontent.com/laiguokun/multivariate-time-series-data/master/{}"
 
 
 def data_checksum(dataframe, column="Close"):
@@ -101,6 +110,20 @@ def get_stock_data(params, download=False):
         )
 
     return series_dataframe
+
+
+def get_ltsf_data(data_set, data_path="data/", download=False):
+    """
+    Returns the data set ``data_set`` of LTSF_DATASETS, one column per series
+    and one row per hour, read from ``<data_path><data_set>.txt.gz``; the file
+    (comma-separated values without a header) is first downloaded from the
+    GitHub repository of the data if it does not exist or ``download`` is True.
+    """
+    path = Path(f"{data_path}{data_set}.txt.gz")
+    if download or not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        urllib.request.urlretrieve(LTSF_URL.format(LTSF_DATASETS[data_set]), path)
+    return pd.read_csv(path, header=None)
 
 
 def main(config_path="config/config.yaml"):

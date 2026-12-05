@@ -46,6 +46,7 @@ import yaml
 from prettytable import PrettyTable
 from statsmodels.tsa.arima.model import ARIMAResultsWrapper
 from patterndecoder.training import set_seed, split_train_validation
+from patterndecoder.revin import RevIN
 
 
 def string_to_object(path):
@@ -75,7 +76,9 @@ def load_model(params, path="models/example.yaml"):
     Args:
         path (str): String representation of the yaml containing model specs.
             An optional ``params`` mapping in it overrides config entries for
-            this model unless ``params["model_overrides"]`` is False.
+            this model unless ``params["model_overrides"]`` is False. With
+            ``revin: true`` the model is wrapped in reversible instance
+            normalization (patterndecoder/revin.py).
     Returns:
         object: The class object corresponding to the provided yaml.
     Note: attention is passed as a (class, kwargs) spec, not an instance,
@@ -91,6 +94,8 @@ def load_model(params, path="models/example.yaml"):
         attn_spec = (string_to_object(model_params["attention"]), attn_kwargs)
         set_seed(params)
         model = string_to_object(model_params["architecture"])(params, attn_spec, name)
+        if params.get("revin", False):
+            model = RevIN(model)
     return model
 
 
@@ -249,6 +254,17 @@ def compile_and_train(model, data, config_path="config/config.yaml"):
     windows = WindowedDataset(params)
     train_ds = windows(fit_data, shuffle=True)
     val_ds = windows(val_data) if val_data is not None else None
+    return fit_model(model, train_ds, val_ds, params)
+
+
+def fit_model(model, train_ds, val_ds, params, steps_per_epoch=None):
+    """
+    Compiles and trains a model on datasets of (inputs, targets), as described
+    in compile_and_train; ``steps_per_epoch`` is needed for a repeated dataset.
+
+    Returns:
+        tuple: The training history and the model with the best weights.
+    """
     monitor = ("val_" if val_ds is not None else "") + params["metrics"][0]
     set_seed(params)
 
@@ -284,7 +300,7 @@ def compile_and_train(model, data, config_path="config/config.yaml"):
     model.compile(loss=params["loss"], optimizer=optimizer, metrics=params["metrics"])
 
     if params["training"] is False:
-        model.fit(train_ds, epochs=1, verbose=0)
+        model.fit(train_ds, epochs=1, steps_per_epoch=steps_per_epoch, verbose=0)
         model.load_weights(file_path)
         history = load_training_history(
             model_name=model.name, out_dir=params["tmp_history_file"]
@@ -295,6 +311,7 @@ def compile_and_train(model, data, config_path="config/config.yaml"):
     history = model.fit(
         train_ds,
         epochs=params["epochs"],
+        steps_per_epoch=steps_per_epoch,
         callbacks=callbacks,
         validation_data=val_ds,
         verbose=params["verbose"],
