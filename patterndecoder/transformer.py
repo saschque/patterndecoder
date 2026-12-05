@@ -43,7 +43,11 @@ Example:
 """
 
 import tensorflow as tf
-from patterndecoder.embedding import TokenEmbedding, SinusoidalPositionalEncoding
+from patterndecoder.embedding import (
+    SegmentEmbedding,
+    SinusoidalPositionalEncoding,
+    TokenEmbedding,
+)
 from patterndecoder.attention import build_attention
 
 
@@ -353,6 +357,10 @@ class TransformerBlock(tf.keras.Model):
     the input sequence and generate appropriate output sequences.
     """
 
+    # Seed of the initializer of the output layer; None draws it from the seed set by
+    # load_model (the segment models of patterndecoder/segment_confirmation.py)
+    output_seed = 42
+
     def __init__(self, params, attn, name, **kwargs):
         """
         Initializes the TransformerBlock.
@@ -386,7 +394,7 @@ class TransformerBlock(tf.keras.Model):
         )
 
         # Embedding Layers
-        self.token_embedding = TokenEmbedding(params["d_model"])
+        self.token_embedding = self.build_token_embedding(params)
 
         self.encoding = SinusoidalPositionalEncoding(
             params["d_model"],
@@ -398,27 +406,13 @@ class TransformerBlock(tf.keras.Model):
         # Attention specification (attention_class, kwargs); a fresh instance is
         # built per layer/role by the Encoder/Decoder below.
         self.attn = attn
-        # Encoder. Subclasses without an encoder stack (PatternDecoder and
-        # decoder-only models) never call it, but it is still constructed here,
-        # so n_layers_enc changes their random initialisation, not their structure.
-        self.encoder = Encoder(
-            params["units"],
-            params["d_model"],
-            params["dropout"],
-            params["n_layers_enc"],
-            attn,
-            params["activation"],
-        )
-
-        # Decoder
-        self.decoder = Decoder(
-            params["units"],
-            params["d_model"],
-            params["dropout"],
-            params["n_layers_dec"],
-            attn,
-            params["activation"],
-        )
+        # Encoder and decoder stacks, built by the build_* methods. By default
+        # both are built, also for subclasses without an encoder stack
+        # (PatternDecoder and decoder-only models) that never call it, so
+        # n_layers_enc changes their random initialisation, not their structure.
+        # The segment models build only the layers they use.
+        self.encoder = self.build_encoder(params, attn)
+        self.decoder = self.build_decoder(params, attn)
 
         # Global Average Pooling and Dropout layers
         self.global_avg_pooling = tf.keras.layers.GlobalAveragePooling1D()
@@ -431,9 +425,10 @@ class TransformerBlock(tf.keras.Model):
         )
 
         # The weights of the final layer are initialized with RandomNormal
-        # (close to zero) so that training converges faster
+        # (close to zero) so that training converges faster; with output_seed
+        # None the seed set by load_model applies, as for all other layers
         kernel_initializer = tf.keras.initializers.RandomNormal(
-            mean=0.0, stddev=0.001, seed=42
+            mean=0.0, stddev=0.001, seed=self.output_seed
         )
 
         # Final output layer with l1 l2 regularizer and RandomNorm initializer
@@ -441,6 +436,32 @@ class TransformerBlock(tf.keras.Model):
             units=params["forecast_horizon"],
             kernel_regularizer=kernel_regularizer,
             kernel_initializer=kernel_initializer,
+        )
+
+    def build_token_embedding(self, params):
+        """Returns the token embedding of the inputs, a 1D convolution over neighbouring steps."""
+        return TokenEmbedding(params["d_model"])
+
+    def build_encoder(self, params, attn):
+        """Returns the encoder stack, or None for models without one."""
+        return Encoder(
+            params["units"],
+            params["d_model"],
+            params["dropout"],
+            params["n_layers_enc"],
+            attn,
+            params["activation"],
+        )
+
+    def build_decoder(self, params, attn):
+        """Returns the decoder stack."""
+        return Decoder(
+            params["units"],
+            params["d_model"],
+            params["dropout"],
+            params["n_layers_dec"],
+            attn,
+            params["activation"],
         )
 
     def get_config(self):
@@ -507,13 +528,17 @@ class TransformerBlock(tf.keras.Model):
         """
         # Feed-forward network
 
-        # Global Average Pooling
-        # Output shape: batch_size x d_model
-        avg_output = self.global_avg_pooling(inputs, training=training)
+        # Readout over the time steps, output shape: batch_size x d_model.
+        # "mean" (the default) averages all steps; "last" takes the last one,
+        # the only step that sees the whole window through the causal self-attention.
+        if self.params.get("readout", "mean") == "last":
+            summary = inputs[:, -1, :]
+        else:
+            summary = self.global_avg_pooling(inputs, training=training)
 
         # Final dense projection layer
         # Output shape: batch_size x forecast_horizon
-        dense_output = self.output_dense(avg_output, training=training)
+        dense_output = self.output_dense(summary, training=training)
 
         return dense_output
 
@@ -568,3 +593,17 @@ class TransformerBlock(tf.keras.Model):
         transformer_output = self.ffn(dec_outputs, training=training)
 
         return transformer_output
+
+
+class TransformerSegBlock(TransformerBlock):
+    """
+    Transformer with one token per segment of ``segment_length`` steps, the
+    control of PatternDecoderSegBlock in the segment confirmation study
+    (patterndecoder/segment_confirmation.py).
+    """
+
+    output_seed = None
+
+    def build_token_embedding(self, params):
+        """Returns the segment embedding."""
+        return SegmentEmbedding(params["d_model"], params["segment_length"])
