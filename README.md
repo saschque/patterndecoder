@@ -129,13 +129,17 @@ transformer_history, transformer_model = compile_and_train(transformer_model, tr
 
 Models are trained with MAE loss and the AdamW optimizer (learning rate $1\times10^{-4}$), with early stopping on a validation set (the last 20 % of the training period) and a fixed seed; loss, learning rate, dropout and model size were chosen by a validation search (`patterndecoder/tuning.py`). Models are evaluated using MAE and RMSE on training and test sets. In a study over ten seeds and 1-3 encoder and decoder layers (`patterndecoder/study.py`, results in `results/seed_layer_study.md`), one layer pair (2 encoder, 1 decoder) was chosen for all models on the validation set. With it, all 13 Transformer-type models have a mean test MAE below the zero-return baseline (0.007584); the PatternDecoder reaches 0.007561, second behind PatternDecoderNoLstmBlock (0.007559), and no two models can be told apart across seeds. A constant median forecast reaches 0.007559, and in the notebook's run Diebold-Mariano tests find no model significantly different from the zero or the median forecast, so the result shows no forecasting skill beyond the drift of the period. See the notebook's "Discussion of Results" for details and limitations.
 
+## Segment Confirmation Study
+
+`patterndecoder/segment_confirmation.py` (results in `results/segment_confirmation.md`) tests, with a design fixed before its runs, whether the PatternDecoder with segment tokens forecasts long horizons better than the Transformer with the same tokens. PatternDecoderSeg reads one token per segment of 24 hours, and its LSTM takes one step per segment; TransformerSeg reads the same tokens with an attention encoder; SegRNN (`patterndecoder/segrnn.py`) is a GRU over the same segments without attention. On 50 series each of Electricity and Traffic (Lai et al. 2018; hourly, standard splits), each forecast on its own from 336 hours over horizons of 96 to 720 hours with three seeds, PatternDecoderSeg beats TransformerSeg on 76 of the 100 series (59 were needed; one-sided sign test p < 0.0001; MSE 5.9 % lower) and SegRNN on 80 of 100. The lead is clear on Traffic (47 of 50 series) and narrow on Electricity (29 of 50), and a linear model is still the best forecast in 382 of the 400 series and horizons. The workflow "Segment confirmation" runs the study on GitHub Actions.
+
 ## Project Structure
 
 - `setup.py`: Setup file to create the Python project package `patterndecoder`
 - `config/`: Contains configuration files, e.g., `config.yaml`
-- `data/`: Local cache for the downloaded market data (DAX40, not part of the repository)
+- `data/`: Local cache for the downloaded data (DAX40, Electricity, Traffic; not part of the repository)
 - `docs/`: Supporting documentation
-- `models/`: Model configurations and pre-trained weights
+- `models/`: Model configurations and pre-trained weights; `models/segments/`: the models of the segment confirmation
 - `patterndecoder/`: Core Python modules  
   - `attention.py`: Implementation of various attention mechanisms  
   - `embedding.py`: Implementation of embedding mechanisms  
@@ -143,16 +147,19 @@ Models are trained with MAE loss and the AdamW optimizer (learning rate $1\times
   - `informer.py`: Informer model implementation  
   - `autoformer.py`: Autoformer model implementation  
   - `patterndecoder.py`: PatternDecoder model implementation  
-  - `data.py`: Download and caching of the market data from Yahoo Finance
+  - `data.py`: Download and caching of the market data from Yahoo Finance and of the Electricity and Traffic data sets
   - `utils.py`: Data processing, feature engineering (includes calendaric features), training and evaluation functions
   - `training.py`: Random seeds and the chronological validation split
   - `tuning.py`: Hyperparameter search on the validation set
   - `study.py`: Seed and layer study over all models
   - `experiments.py`: Helpers shared by the tuning and study scripts
+  - `revin.py`: Reversible instance normalization of each window's series input (`revin: true`)
+  - `segrnn.py`: SegRNN, a GRU over segments without attention
+  - `segment_confirmation.py`: Segment confirmation study: segment tokens on 100 series of Electricity and Traffic
   - `evaluation.py`: Median baseline, Diebold-Mariano test and forecast diagnostics
-- `tests/`: Smoke tests for the models, the training pipeline and the evaluation (`python -m pytest tests`)
-- `results/`: Results of the seed and layer study (`seed_layer_study.csv`, `seed_layer_study.md`)
-- `.github/workflows/`: Pylint and tests on every push, plus manually started workflows that run the whole notebook ("Notebook full run", with or without retraining), the hyperparameter search and the seed and layer study on GitHub Actions
+- `tests/`: Smoke tests for the models, the training pipeline, the evaluation and the segment confirmation (`python -m pytest tests`)
+- `results/`: Results of the seed and layer study (`seed_layer_study.csv`, `seed_layer_study.md`) and of the segment confirmation (`segment_confirmation.md`, `segment_confirmation.csv`, `segment_confirmation_series.csv`)
+- `.github/workflows/`: Pylint and tests on every push, plus manually started workflows that run the whole notebook ("Notebook full run", with or without retraining), the hyperparameter search, the seed and layer study and the segment confirmation on GitHub Actions
 - `patterndecoder_evaluation_study.ipynb`: Main Jupyter notebook for model evaluation and analysis
 
 ## License
